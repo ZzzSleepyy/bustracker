@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>BusTracker | Operations, Financial &amp; Telemetry Console</title>
+  <meta name="description" content="Role-based bus tracking operations console for Miracles UV Express and transit fleet clients: Firebase RTDB limits, P&L accounting, GPS telemetry, and audit trail.">
+
+  <!-- Typefaces synchronized with home.html -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- MapLibre GL JS (OpenFreeMap Vector Tiles, Zero API Keys) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- BusTracker Editorial Operations Stylesheet -->
+  <link rel="stylesheet" href="/dashboard/style.css?v=19">
+
+  <style>
+    html:not(.auth-verified) body {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Luminous Top Scroll Line -->
+  <div class="scroll-progress-line" id="scrollProgressLine" aria-hidden="true"></div>
+
+  <!-- Calm Subtle Horizon Wash (No Visual Pattern Interference) -->
+  <div class="ambient-dusk-orbs" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="nav-wrap" role="banner">
+    <nav class="top-nav" aria-label="Primary navigation">
+      <div class="nav-left">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open station navigation" aria-expanded="false" aria-controls="leftSidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <a class="nav-brand" href="/home" aria-label="BusTracker Home">
+          <span class="nav-brand-title">BusTracker<sup>&reg;</sup></span>
+        </a>
+
+        <span class="nav-console-tag" id="navRolePill">OWNER CONSOLE</span>
+      </div>
+
+      <div class="nav-right">
+        <!-- Owner-only preview selector -->
+        <div class="owner-preview-wrap" id="ownerPreviewWrap" hidden>
+          <label class="sr-only" for="ownerRolePreviewSelect">Preview RBAC Role</label>
+          <select id="ownerRolePreviewSelect" class="preview-select" title="Preview role perspective">
+            <option value="owner">View / Owner (Full)</option>
+            <option value="accounting">Preview / Accounting</option>
+            <option value="sysadmin">Preview / System Admin</option>
+          </select>
+        </div>
+
+        <a class="nav-link" href="/miracles/track">Live Map &nearr;</a>
+        <a class="nav-link nav-link-optional" href="/home">Public Site</a>
+        <button class="btn-nav-login" id="sign-out-btn" type="button">Sign Out</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+  <!-- Left Docked Navigation Sidebar -->
+  <aside class="left-sidebar" id="leftSidebar" aria-label="Console views navigation">
+    <div class="sidebar-mobile-head">
+      <span class="rail-eyebrow">Views</span>
+      <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Close navigation">&times;</button>
+    </div>
+
+    <!-- Console Navigation -->
+    <div class="rail-nav-block">
+      <div class="rail-section-cap">Console Views</div>
+      <nav class="sidebar-nav" role="tablist" aria-label="Console views">
+        <button class="sidebar-btn active" type="button" data-target="overview" data-roles="owner" role="tab" aria-selected="true">
+          <span class="nav-icon-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span class="nav-btn-text">
+            <strong>Overview</strong>
+          </span>
+        </button>
+
+        <button class="sidebar-btn" type="button" data-target="accounting" data-roles="owner,accounting" role="tab" aria-selected="false">
+          <span class="nav-icon-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </span>
+          <span class="nav-btn-text">
+            <strong>Accounting</strong>
+          </span>
+        </button>
+
+        <button class="sidebar-btn" type="button" data-target="sysadmin" data-roles="owner,sysadmin" role="tab" aria-selected="false">
+          <span class="nav-icon-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+          <span class="nav-btn-text">
+            <strong>Telemetry</strong>
+          </span>
+        </button>
+
+        <button class="sidebar-btn" type="button" data-target="audit" data-roles="owner" role="tab" aria-selected="false">
+          <span class="nav-icon-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </span>
+          <span class="nav-btn-text">
+            <strong>Audit &amp; Roles</strong>
+          </span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Compact Session Footer -->
+    <div class="sidebar-session-card">
+      <div class="session-role-row">
+        <span class="rbac-role-chip" id="sidebarRoleDisplay">Owner</span>
+        <span class="rtdb-socket-meta" id="rtdbConnectionMeta">Live</span>
+      </div>
+      <p class="rbac-role-scope" id="sidebarRoleDesc" hidden></p>
+      <strong class="session-user-email" id="signed-in-user">Signed in</strong>
+    </div>
+  </aside>
+
+  <!-- Main Stage -->
+  <main class="main-stage" role="main">
+    <div class="stage-container">
+
+      <!-- Mobile Quick Switcher -->
+      <div class="mobile-role-strip" id="mobileRoleStrip" aria-label="Quick view switcher">
+        <button class="mobile-role-pill active" type="button" data-target="overview" data-roles="owner">Overview</button>
+        <button class="mobile-role-pill" type="button" data-target="accounting" data-roles="owner,accounting">Accounting</button>
+        <button class="mobile-role-pill" type="button" data-target="sysadmin" data-roles="owner,sysadmin">Telemetry</button>
+        <button class="mobile-role-pill" type="button" data-target="audit" data-roles="owner">Audit</button>
+      </div>
+
+      <!-- 1. COMPACT COMMAND BAR + ANCHOR OPERATOR HOVER ICON -->
+      <header class="dashboard-header" id="top-hero">
+        <div class="dashboard-hero-copy">
+          <span class="section-tag" id="page-role-crumb" hidden></span>
+          <div class="hero-title-row">
+            <h1 class="dashboard-hero-title" id="hero-role-heading">Overview</h1>
+            <div class="hero-status-bar">
+              <span class="hero-status-item">
+                <span class="green-dot" id="rtdbLiveDot" aria-hidden="true"></span>
+                <strong id="rtdbLiveLabel">Live</strong>
+              </span>
+              <span class="hero-status-sep" aria-hidden="true">&middot;</span>
+              <span class="hero-status-item"><strong id="heroActiveMonthLabel">--</strong></span>
+              <span class="hero-status-sep" aria-hidden="true">&middot;</span>
+              <span class="hero-status-badge" id="rule-role-badge">Owner</span>
+            </div>
+          </div>
+          <p class="dashboard-description" id="hero-role-desc" hidden></p>
+        </div>
+
+        <!-- Hover Icon Trigger for Anchor Operator Snapshot -->
+        <div class="anchor-hover-wrap" aria-label="Anchor operator quick info">
+          <button class="anchor-icon-trigger" type="button" aria-label="Miracles UV Express Anchor Operator Snapshot">
+            <img class="corridor-anchor-logo" id="snapAnchorLogo" src="/home/assets/miracles-logo.webp" alt="Miracles UV Express" width="26" height="22">
+            <span class="anchor-trigger-dot" aria-hidden="true"></span>
+          </button>
+
+          <div class="anchor-hover-popover" role="tooltip">
+            <div class="anchor-popover-top">
+              <div class="anchor-brand-copy">
+                <span class="anchor-brand-name">Miracles UV Express</span>
+                <span class="anchor-brand-route">Anchor Operator &middot; <span id="heroPlanBadge">Spark Plan</span></span>
+              </div>
+              <a class="card-link" href="/miracles/track">Live Map &rarr;</a>
+            </div>
+            <div class="anchor-quick-metrics">
+              <span>Clients: <strong id="snapTotalClients">1</strong></span>
+              <span>Units Live: <strong id="snapUnitsOnline">0 / 2</strong></span>
+              <span>DB Stored: <strong id="snapStoredSize">12.21 KB</strong></span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===============================================================
+           SHARED INSTRUMENT SHEET: FIREBASE RTDB PLAN & QUOTAS
+           =============================================================== -->
+      <section class="surface-sheet infra-ribbon is-spark" id="sharedRtdbLimitsSection" aria-labelledby="rtdb-limits-title">
+        <div class="infra-ribbon-head">
+          <div class="infra-ribbon-titles">
+            <h2 class="infra-ribbon-h2" id="rtdb-limits-title">Firebase Plan &amp; Quotas</h2>
+            <span class="infra-tier-chip is-spark" id="rtdbRibbonTierBadge">Spark</span>
+          </div>
+          <div class="infra-ribbon-meta">
+            <div class="tier-quick-switch" data-writable-roles="owner,sysadmin" role="group" aria-label="Switch Firebase plan tier">
+              <button class="tier-switch-btn is-active" id="btnQuickTierSpark" type="button">Spark</button>
+              <button class="tier-switch-btn" id="btnQuickTierBlaze" type="button">Blaze</button>
+            </div>
+            <button class="btn-hairline" id="btnOpenPlanModal" type="button" data-writable-roles="owner,sysadmin">Limits</button>
+          </div>
+        </div>
+
+        <!-- Tier 1: 2x2 Quota Meters -->
+        <div class="infra-gauges-grid">
+          <div class="gauge-cell is-green" id="meterConnections">
+            <div class="gauge-row-head">
+              <span class="gauge-label">Connections</span>
+              <div class="gauge-readout">
+                <strong id="usedConnections">1</strong>
+                <span id="capConnections">/ 100</span>
+                <span class="quota-pct-pill is-green" id="pctConnections">0%</span>
+              </div>
+            </div>
+            <div class="quota-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="1" id="barTrackConnections">
+              <div class="quota-bar-fill is-green" id="barConnections" style="width: 1%;"></div>
+            </div>
+            <div class="gauge-foot">
+              <span class="quota-projection" id="projConnections">Stable</span>
+            </div>
+          </div>
+
+          <div class="gauge-cell is-green" id="meterStorage">
+            <div class="gauge-row-head">
+              <span class="gauge-label">Storage</span>
+              <div class="gauge-readout">
+                <strong id="usedStorage">&mdash;</strong>
+                <span id="capStorage">/ 1.00 GB</span>
+                <span class="quota-pct-pill is-green" id="pctStorage">0%</span>
+              </div>
+            </div>
+            <div class="quota-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barTrackStorage">
+              <div class="quota-bar-fill is-green" id="barStorage" style="width: 0%;"></div>
+            </div>
+            <div class="gauge-foot">
+              <span class="quota-projection" id="projStorage">&mdash;</span>
+            </div>
+          </div>
+
+          <div class="gauge-cell is-green" id="meterDownloads">
+            <div class="gauge-row-head">
+              <span class="gauge-label">Downloads</span>
+              <div class="gauge-readout">
+                <strong id="usedDownloads">&mdash;</strong>
+                <span id="capDownloads">/ 10.00 GB</span>
+                <span class="quota-pct-pill is-green" id="pctDownloads">0%</span>
+              </div>
+            </div>
+            <div class="quota-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barTrackDownloads">
+              <div class="quota-bar-fill is-green" id="barDownloads" style="width: 0%;"></div>
+            </div>
+            <div class="gauge-foot">
+              <span class="quota-projection" id="projDownloads">&mdash;</span>
+            </div>
+          </div>
+
+          <div class="gauge-cell is-green" id="meterUploads">
+            <div class="gauge-row-head">
+              <span class="gauge-label">Writes</span>
+              <div class="gauge-readout">
+                <strong id="usedUploads">&mdash;</strong>
+                <span id="capUploads">/ 5.00 GB</span>
+                <span class="quota-pct-pill is-green" id="pctUploads">0%</span>
+              </div>
+            </div>
+            <div class="quota-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barTrackUploads">
+              <div class="quota-bar-fill is-green" id="barUploads" style="width: 0%;"></div>
+            </div>
+            <div class="gauge-foot">
+              <span class="quota-projection" id="projUploads">&mdash;</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tier 2: Active Plan Card & Top-5 Largest Nodes -->
+        <div class="infra-details-split">
+          <div class="infra-plan-plaque is-spark" id="rtdbPlanPlaque">
+            <div class="infra-subhead">
+              <span class="plaque-eyebrow">Active Plan</span>
+              <span class="plaque-tier-pill is-spark" id="rtdbPlanTierPill">Spark</span>
+            </div>
+            <div class="plan-title-wrap">
+              <strong class="plaque-title" id="rtdbPlanName">Spark Plan</strong>
+              <span class="plaque-sub" id="rtdbPlanBillingSub">Free tier &middot; $0/mo</span>
+            </div>
+
+            <dl class="plaque-spec-dl" id="rtdbPlanLimitsDl">
+              <div><dt>Connections</dt><dd id="limitConnDisplay">100</dd></div>
+              <div><dt>Storage</dt><dd id="limitStorageDisplay">1.00 GB</dd></div>
+              <div><dt>Downloads</dt><dd id="limitDownloadDisplay">10.00 GB</dd></div>
+              <div><dt>Write Cap</dt><dd id="limitUploadDisplay">5.00 GB</dd></div>
+              <div><dt>Est. Bill</dt><dd id="limitEstCostDisplay">₱0.00</dd></div>
+              <div><dt>Peak Load</dt><dd id="limitHeadroomDisplay">0.0%</dd></div>
+            </dl>
+          </div>
+
+          <div class="infra-nodes-col">
+            <div class="infra-subhead">
+              <span class="plaque-eyebrow">Largest Nodes</span>
+              <span class="mono-meta" id="totalMeasuredBytesLabel">&mdash;</span>
+            </div>
+            <div class="top-nodes-list" id="topNodesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           VIEW 1: OWNER EXECUTIVE OVERVIEW (Owner Only)
+           =============================================================== -->
+      <section class="role-view active" id="view-overview" data-roles="owner">
+        <div class="band-section-head">
+          <h2>Clients &amp; Earnings</h2>
+          <div class="top-controls-row">
+            <button class="btn-hairline" type="button" data-jump-view="accounting">Accounting</button>
+            <button class="btn-hairline" type="button" data-jump-view="sysadmin">Telemetry</button>
+            <button class="btn-hairline" id="btnOpenDriverAccountsModal" type="button">+ Driver Logins &amp; QR</button>
+            <button class="btn-transit" id="btnAddClientOverview" type="button">+ New Client</button>
+          </div>
+        </div>
+
+        <!-- 4-Column KPI Row -->
+        <div class="kpi-strip">
+          <div class="kpi-cell kpi-highlight">
+            <span class="kpi-label">Net Earnings</span>
+            <div class="kpi-val kpi-val-xl" id="ownerKpiNetEarnings">&mdash;</div>
+            <div class="kpi-foot-note" id="ownerKpiNetFormula">Revenue &minus; Firebase</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Clients</span>
+            <div class="kpi-val" id="ownerKpiClients">1</div>
+            <div class="kpi-foot-note" id="ownerKpiClientSplit">1 Active</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Fleet Units</span>
+            <div class="kpi-val" id="ownerKpiUnits">&mdash;</div>
+            <div class="kpi-foot-note" id="ownerKpiUnitsSub">Live / Cap</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Alerts</span>
+            <div class="kpi-val" id="ownerKpiAlerts">0</div>
+            <div class="kpi-foot-note" id="ownerKpiAlertsSub">Healthy</div>
+          </div>
+        </div>
+
+        <!-- Working Hours Data Privacy Bar -->
+        <div class="surface-sheet privacy-hours-bar ledger-band" id="overviewPrivacyBar">
+          <div class="privacy-bar-info">
+            <div class="privacy-title-row">
+              <strong>Working Hours (Data Privacy)</strong>
+              <span class="status-badge is-active" id="workHoursStatusBadge">Active Window</span>
+            </div>
+            <span class="privacy-sub">Stops checking &amp; tracking bus locations after working hours.</span>
+          </div>
+          <div class="privacy-bar-controls">
+            <label class="privacy-toggle-label">
+              <input type="checkbox" id="workHoursEnabledToggle" checked>
+              <span>Auto-Stop After Hours</span>
+            </label>
+            <div class="time-range-group">
+              <input type="time" id="workHoursStartInput" value="05:00" class="compact-input" aria-label="Working hours start time">
+              <span class="time-range-sep">to</span>
+              <input type="time" id="workHoursEndInput" value="21:00" class="compact-input" aria-label="Working hours end time">
+            </div>
+            <button class="btn-transit" id="btnSaveWorkHours" type="button">Save Hours</button>
+          </div>
+        </div>
+
+        <!-- Driver App QR Generator & Per-Bus Driver Assignment (No Web Shift Enter — Shift Starts in Mobile App) -->
+        <div class="surface-sheet ledger-band" id="dashboardDriverQrSheet">
+          <div class="col-band-head">
+            <div class="req-head-left">
+              <img class="corridor-anchor-logo" src="/home/assets/miracles-logo.webp" alt="Miracles UV Express" width="28" height="24" style="border-radius:5px;border:1px solid rgba(15,31,56,0.12);padding:2px;background:#f8fafd;">
+              <div>
+                <h3>Driver Login &amp; App QR Assignment</h3>
+                <span class="cell-sub">Select client, assign driver to bus unit, and generate authenticated QR for the Driver App</span>
+              </div>
+            </div>
+            <div class="card-head-actions">
+              <span class="mono-index-tag" id="dashQrWorkHoursChip">05:00 &ndash; 21:00</span>
+              <button class="btn-hairline" type="button" id="btnOpenAllBusQrStickers">+ Driver Logins &amp; QR (01&ndash;04)</button>
+            </div>
+          </div>
+
+          <div class="dash-driver-qr-layout">
+            <!-- Left: Client + Bus Unit Selector & Authenticated Driver Assignment -->
+            <div class="dash-driver-qr-form">
+              <div class="form-grid-2">
+                <div class="editorial-field">
+                  <div class="dash-qr-field-head">
+                    <label for="dashQrClientSelect">Select Client</label>
+                  </div>
+                  <select id="dashQrClientSelect" class="input-clean dash-qr-select" aria-label="Select Client Operator"></select>
+                </div>
+
+                <div class="editorial-field">
+                  <div class="dash-qr-field-head">
+                    <label for="dashQrBusSelect" id="dashQrBusCountLabel">Assign to Bus (4 Units)</label>
+                    <span class="dash-qr-saved-hint" id="dashQrShiftWindowPill">Active Window</span>
+                  </div>
+                  <select id="dashQrBusSelect" class="input-clean dash-qr-select" aria-label="Select Assigned Bus Unit">
+                    <option value="bus_01" data-plate="NBD-4821">Bus 01 &mdash; NBD-4821</option>
+                    <option value="bus_02" data-plate="NBC-9102">Bus 02 &mdash; NBC-9102</option>
+                    <option value="bus_03" data-plate="NAA-3310">Bus 03 &mdash; NAA-3310</option>
+                    <option value="bus_04" data-plate="NBZ-7714">Bus 04 &mdash; NBZ-7714</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-3" style="margin-top:0.85rem;">
+                <div class="editorial-field">
+                  <div class="dash-qr-field-head">
+                    <label for="dashQrDriverName">Driver Name</label>
+                    <span class="dash-qr-saved-hint" id="dashQrSavedBadge">Saved</span>
+                  </div>
+                  <input type="text" id="dashQrDriverName" class="input-clean" placeholder="e.g. Mang Cardo" autocomplete="name">
+                </div>
+
+                <div class="editorial-field">
+                  <label for="dashQrUsername">Driver Username</label>
+                  <input type="text" id="dashQrUsername" class="input-clean" placeholder="e.g. cardo">
+                </div>
+
+                <div class="editorial-field">
+                  <label for="dashQrPassword">Access Password / PIN (Min 6 chars)</label>
+                  <div class="pin-input-wrap">
+                    <input type="password" id="dashQrPassword" class="input-clean" minlength="6" autocomplete="new-password" placeholder="Min 6 chars (e.g. Cardo#2026)">
+                    <button type="button" class="pin-eye-btn" data-toggle-pin="dashQrPassword" aria-label="Show PIN" aria-pressed="false" title="Show / Hide PIN">
+                      <svg class="icon-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                      <svg class="icon-eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dash-qr-btn-row">
+                <button type="button" class="btn-transit" id="btnDashSaveDriverLogin">
+                  Save Driver Login &amp; Update QR
+                </button>
+                <button type="button" class="btn-hairline" id="btnDashCopyBusQr">
+                  Copy Bus QR
+                </button>
+              </div>
+
+              <div class="dash-qr-note-row">
+                <span id="dashQrAuthStatusText">Authenticated via Firebase Auth &amp; /driverDirectory &middot; No web shift enter</span>
+                <button type="button" class="btn-mini" id="btnDashShowAllQrModal">View All 4 Bus QR Stickers &rarr;</button>
+              </div>
+            </div>
+
+            <!-- Right: Live Selected Bus Authenticated QR Preview Card -->
+            <div class="dash-driver-qr-preview">
+              <div class="dash-qr-single-card">
+                <div class="dash-qr-single-bus" id="dashQrPreviewBusTitle">Bus 01</div>
+                <div class="dash-qr-single-meta" id="dashQrPreviewPlateMeta">NBD-4821 &middot; Miracles UV Express</div>
+                <img class="dash-qr-single-img" id="dashQrPreviewImg" src="" alt="Selected Bus Driver QR Code" width="148" height="148">
+                <div class="dash-qr-single-driver" id="dashQrPreviewDriverName">Mang Cardo (cardo)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Incoming Corridor Requests from home.html ("Avail BusTracker for your corridor") -->
+        <div class="surface-sheet ledger-band" id="clientRequestsSheet">
+          <div class="col-band-head">
+            <div class="req-head-left">
+              <h3>Corridor Requests</h3>
+              <span class="mono-index-tag" id="pendingRequestsBadge">0 Pending</span>
+            </div>
+            <div class="card-head-actions">
+              <a class="btn-hairline" href="/home#avail-tracker">Open Avail Form &nearr;</a>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Operator</th>
+                  <th>Where / Route (From &rarr; To)</th>
+                  <th>Buses</th>
+                  <th>Working Hours (Cutoff)</th>
+                  <th>Email</th>
+                  <th>Submitted</th>
+                  <th class="act-col">Decision</th>
+                </tr>
+              </thead>
+              <tbody id="clientRequestsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Full-Width Client Overview Sheet -->
+        <div class="surface-sheet ledger-band">
+          <div class="col-band-head">
+            <h3>Clients</h3>
+            <div class="metric-inline-readouts">
+              <span>Active <strong id="cntActiveClients">1</strong></span>
+              <span>Inactive <strong id="cntInactiveClients">0</strong></span>
+              <span>Trial <strong id="cntTrialClients">0</strong></span>
+              <span>New <strong id="clientStatNewMonth">1</strong></span>
+              <span>Churned <strong id="clientStatChurnedMonth">0</strong></span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Operator</th>
+                  <th>Where / Route (From &rarr; To)</th>
+                  <th>Plan</th>
+                  <th>Units</th>
+                  <th>Working Hours (Cutoff)</th>
+                  <th>Status</th>
+                  <th class="num-col">Monthly Fee</th>
+                  <th>Joined</th>
+                  <th class="act-col"></th>
+                </tr>
+              </thead>
+              <tbody id="ownerClientTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Full-Width Active Alerts Sheet -->
+        <div class="surface-sheet">
+          <div class="col-band-head">
+            <h3>Alerts</h3>
+            <span class="mono-index-tag" id="alertsCountPill">0 Alerts</span>
+          </div>
+          <div class="alerts-feed alerts-grid" id="ownerAlertsFeed"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           VIEW 2: ACCOUNTING & UNIT ECONOMICS (Owner + Accounting)
+           =============================================================== -->
+      <section class="role-view" id="view-accounting" data-roles="owner,accounting">
+        <div class="band-section-head">
+          <h2>Accounting</h2>
+          <div class="top-controls-row">
+            <div class="month-picker-wrap">
+              <label for="accountingMonthFilter">Month</label>
+              <input type="month" id="accountingMonthFilter" class="compact-input">
+            </div>
+            <button class="btn-hairline" id="btnExportCsv" type="button">CSV</button>
+            <button class="btn-transit" id="btnExportPdf" type="button">Print / PDF</button>
+          </div>
+        </div>
+
+        <!-- Financial KPI Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-cell kpi-highlight">
+            <span class="kpi-label">Net (Month)</span>
+            <div class="kpi-val kpi-val-xl" id="accKpiNetMonth">&mdash;</div>
+            <div class="kpi-foot-note" id="accKpiMarginMonth">Revenue &minus; Firebase</div>
+          </div>
+
+          <div class="kpi-cell kpi-highlight-soft">
+            <span class="kpi-label">Net (YTD)</span>
+            <div class="kpi-val" id="accKpiNetYtd">&mdash;</div>
+            <div class="kpi-foot-note" id="accKpiYtdSub">Year to date</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Revenue</span>
+            <div class="kpi-val" id="accKpiRevenue">&mdash;</div>
+            <div class="kpi-foot-note" id="accKpiRevenueSub">Active fees</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Firebase Bill</span>
+            <div class="kpi-val" id="accKpiFirebaseBill">&mdash;</div>
+            <div class="kpi-foot-note" id="accKpiFirebaseSource">Usage estimate</div>
+          </div>
+        </div>
+
+        <!-- Full-Width Client Profitability Sheet -->
+        <div class="surface-sheet ledger-band">
+          <div class="col-band-head">
+            <h3>Client Margins</h3>
+            <div class="metric-inline-readouts">
+              <span>Active <strong id="accCntActive">1</strong></span>
+              <span>Trial <strong id="accCntTrial">0</strong></span>
+              <span>New <strong id="accCntNew">1</strong></span>
+              <span>Churned <strong id="accCntChurned">0</strong></span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Tier</th>
+                  <th>Units</th>
+                  <th>Status</th>
+                  <th class="num-col">Fee</th>
+                  <th class="num-col">Firebase</th>
+                  <th class="num-col">Margin</th>
+                  <th>Joined</th>
+                  <th class="act-col"></th>
+                </tr>
+              </thead>
+              <tbody id="accClientTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2-Column Sheets: 12-Month Chart & Firebase Invoice Calibration -->
+        <div class="split-sheet-grid split-62-38">
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <div>
+                <h3>12-Month Trend</h3>
+                <p class="bt-card-sub" id="accChartYearSubtitle" hidden></p>
+              </div>
+              <div class="chart-legend-bar">
+                <span class="legend-item"><span class="legend-swatch swatch-cobalt"></span> Revenue</span>
+                <span class="legend-item"><span class="legend-swatch swatch-amber"></span> Firebase</span>
+                <span class="legend-item"><span class="legend-line"></span> Net</span>
+              </div>
+            </div>
+            <div class="svg-chart-wrap" id="accMonthlyChartContainer"></div>
+          </div>
+
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>Firebase Bill</h3>
+              <span class="mono-index-tag" id="accBillStatusPill">Usage Est.</span>
+            </div>
+
+            <div class="spec-hairline-pair">
+              <div>
+                <span class="spec-mini-label">Est. (<span id="accEstPlanTag">Spark</span>)</span>
+                <strong class="spec-mini-val" id="accEstCostVal">&#8369;0.00</strong>
+              </div>
+              <div>
+                <span class="spec-mini-label">Operating Net</span>
+                <strong class="spec-mini-val" id="accOperatingNetVal">&mdash;</strong>
+              </div>
+            </div>
+
+            <form class="simple-form" id="firebaseBillForm">
+              <div class="form-grid-2">
+                <div class="editorial-field">
+                  <label for="fbBillMonth">Month</label>
+                  <input id="fbBillMonth" type="month" class="input-clean" required>
+                </div>
+                <div class="editorial-field">
+                  <label for="fbBillAmount">Invoice (&#8369;)</label>
+                  <input id="fbBillAmount" type="number" step="0.01" min="0" class="input-clean" placeholder="0.00" required>
+                </div>
+              </div>
+              <div class="form-action-row">
+                <button type="submit" class="btn-transit">Save Bill</button>
+                <p class="inline-form-status" id="fbBillFormStatus" role="status"></p>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Full-Width Client Invoices Sheet -->
+        <div class="surface-sheet ledger-band">
+          <div class="col-band-head">
+            <div>
+              <h3>Invoices</h3>
+              <p class="bt-card-sub" id="invoiceSummaryLine">Paid: &#8369;0 &middot; Unpaid: &#8369;0 &middot; Overdue: &#8369;0</p>
+            </div>
+            <button class="btn-hairline" id="btnToggleInvoiceForm" type="button">+ Invoice</button>
+          </div>
+
+          <form class="inline-create-panel" id="invoiceCreateForm" hidden>
+            <div class="form-grid-3">
+              <div class="editorial-field">
+                <label for="invClientSelect">Client</label>
+                <select id="invClientSelect" class="input-clean"></select>
+              </div>
+              <div class="editorial-field">
+                <label for="invAmountInput">Amount (&#8369;)</label>
+                <input id="invAmountInput" type="number" step="0.01" min="0" class="input-clean" placeholder="0.00" required>
+              </div>
+              <div class="editorial-field">
+                <label for="invStatusSelect">Status</label>
+                <select id="invStatusSelect" class="input-clean">
+                  <option value="unpaid">Unpaid</option>
+                  <option value="paid">Paid</option>
+                  <option value="overdue">Overdue</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="editorial-field">
+                <label for="invMonthInput">Billing Month</label>
+                <input id="invMonthInput" type="month" class="input-clean" required>
+              </div>
+              <div class="editorial-field">
+                <label for="invDueInput">Due Date</label>
+                <input id="invDueInput" type="date" class="input-clean">
+              </div>
+            </div>
+            <div class="form-action-row">
+              <button type="submit" class="btn-transit">Save Invoice</button>
+              <button type="button" class="btn-hairline" id="btnCancelInvoice">Cancel</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Period</th>
+                  <th class="num-col">Amount</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th class="act-col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="invoiceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Full-Width Other Expenses Sheet -->
+        <div class="surface-sheet">
+          <div class="col-band-head">
+            <div>
+              <h3>Other Expenses</h3>
+              <p class="bt-card-sub" id="otherExpensesTotalLine"></p>
+            </div>
+            <button class="btn-hairline" id="btnToggleExpenseForm" type="button">+ Expense</button>
+          </div>
+
+          <form class="inline-create-panel" id="expenseCreateForm" hidden>
+            <div class="form-grid-2">
+              <div class="editorial-field">
+                <label for="expCategorySelect">Category</label>
+                <select id="expCategorySelect" class="input-clean">
+                  <option value="SIM / GPS Data">SIM / GPS Data Plans</option>
+                  <option value="Hosting">Web / Domain Hosting</option>
+                  <option value="Map Costs">Map / Vector Tile Costs</option>
+                  <option value="Other">Other Ops Cost</option>
+                </select>
+              </div>
+              <div class="editorial-field">
+                <label for="expMonthInput">Month</label>
+                <input id="expMonthInput" type="month" class="input-clean" required>
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="editorial-field">
+                <label for="expDescInput">Description</label>
+                <input id="expDescInput" type="text" class="input-clean" placeholder="e.g. Prepaid GPS SIM load" required>
+              </div>
+              <div class="editorial-field">
+                <label for="expAmountInput">Amount (&#8369;)</label>
+                <input id="expAmountInput" type="number" step="0.01" min="0" class="input-clean" placeholder="0.00" required>
+              </div>
+            </div>
+            <div class="form-action-row">
+              <button type="submit" class="btn-transit">Save Expense</button>
+              <button type="button" class="btn-hairline" id="btnCancelExpense">Cancel</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th class="num-col">Amount</th>
+                  <th class="act-col"></th>
+                </tr>
+              </thead>
+              <tbody id="otherExpensesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           VIEW 3: SYSTEM ADMIN & TELEMETRY (Owner + System Admin)
+           =============================================================== -->
+      <section class="role-view" id="view-sysadmin" data-roles="owner,sysadmin">
+        <div class="band-section-head">
+          <h2>Telemetry &amp; Fleet Health</h2>
+          <div class="top-controls-row">
+            <div class="threshold-control">
+              <label for="silentThresholdInput">Silent &gt;</label>
+              <input id="silentThresholdInput" type="number" min="1" max="1440" value="15" class="compact-input input-xs">
+              <span>m</span>
+            </div>
+            <button class="btn-hairline" id="btnRefreshSysTelemetry" type="button">Refresh &#8635;</button>
+          </div>
+        </div>
+
+        <!-- Working Hours Data Privacy Bar (System Admin & Owner) -->
+        <div class="surface-sheet privacy-hours-bar ledger-band" id="sysPrivacyBar">
+          <div class="privacy-bar-info">
+            <div class="privacy-title-row">
+              <strong>Working Hours (Data Privacy)</strong>
+              <span class="status-badge is-active" id="sysWorkHoursStatusBadge">Active Window</span>
+            </div>
+            <span class="privacy-sub">Automatically pauses GPS polling &amp; bus tracking outside operating hours.</span>
+          </div>
+          <div class="privacy-bar-controls">
+            <label class="privacy-toggle-label">
+              <input type="checkbox" id="sysWorkHoursEnabledToggle" checked>
+              <span>Auto-Stop After Hours</span>
+            </label>
+            <div class="time-range-group">
+              <input type="time" id="sysWorkHoursStartInput" value="05:00" class="compact-input" aria-label="Working hours start time">
+              <span class="time-range-sep">to</span>
+              <input type="time" id="sysWorkHoursEndInput" value="21:00" class="compact-input" aria-label="Working hours end time">
+            </div>
+            <button class="btn-transit" id="btnSaveSysWorkHours" type="button">Save Hours</button>
+          </div>
+        </div>
+
+        <!-- Global Telemetry Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-cell kpi-highlight">
+            <span class="kpi-label">Daily Data</span>
+            <div class="kpi-val kpi-val-xl" id="sysKpiDailyData">&mdash;</div>
+            <div class="kpi-foot-note" id="sysKpiDailyPackets">Est. writes</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Monthly Data</span>
+            <div class="kpi-val" id="sysKpiMonthlyData">&mdash;</div>
+            <div class="kpi-foot-note">30-day projection</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Online Units</span>
+            <div class="kpi-val" id="sysKpiUnitsOnline">&mdash;</div>
+            <div class="kpi-foot-note" id="sysKpiSilentCount">0 silent</div>
+          </div>
+
+          <div class="kpi-cell">
+            <span class="kpi-label">Alerts</span>
+            <div class="kpi-val" id="sysKpiAlerts">0</div>
+            <div class="kpi-foot-note" id="sysKpiAlertsSub">Healthy</div>
+          </div>
+        </div>
+
+        <!-- Per-Client Telemetry & Cost-Savings Table -->
+        <div class="surface-sheet ledger-band">
+          <div class="col-band-head">
+            <h3>GPS Intervals &amp; Bandwidth</h3>
+            <span class="mono-index-tag" id="sysIntervalRiskSummary">Checking...</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Units</th>
+                  <th class="num-col">Daily</th>
+                  <th class="num-col">Monthly</th>
+                  <th>Interval</th>
+                  <th>Impact</th>
+                </tr>
+              </thead>
+              <tbody id="sysClientTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Charts -->
+        <div class="split-sheet-grid split-50-50">
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>Bandwidth by Client</h3>
+            </div>
+            <div class="svg-chart-wrap" id="sysBandwidthChartContainer"></div>
+          </div>
+
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>Live Connections</h3>
+              <span class="mono-index-tag" id="sysConnLiveTag">Live</span>
+            </div>
+            <div class="svg-chart-wrap" id="sysConnectionsChartContainer"></div>
+          </div>
+        </div>
+
+        <!-- Live Map & Technical Alerts Split -->
+        <div class="split-sheet-grid split-58-42">
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>Live Fleet Map</h3>
+              <div class="card-head-actions">
+                <label class="sr-only" for="sysMapClientFilter">Filter map by client</label>
+                <select id="sysMapClientFilter" class="compact-input"></select>
+                <button class="btn-hairline" id="btnSysMapFit" type="button">Fit</button>
+              </div>
+            </div>
+
+            <div class="fleet-map-frame">
+              <div id="sysadminLiveMap" class="fleet-mini-map"></div>
+              <div class="fleet-map-overlay" id="sysMapStatusOverlay">Loading map...</div>
+            </div>
+          </div>
+
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>System Alerts</h3>
+            </div>
+            <div class="alerts-compact-box" id="sysAlertsBox"></div>
+          </div>
+        </div>
+
+        <!-- Full-Width Unit Last-Seen Roster -->
+        <div class="surface-sheet">
+          <div class="col-band-head">
+            <h3>Tracked Units</h3>
+            <span class="mono-index-tag" id="sysUnitFlagPill">0 Silent</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Client</th>
+                  <th>Driver / Plate</th>
+                  <th class="num-col">Speed</th>
+                  <th>Last Seen</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody id="sysUnitsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           VIEW 4: AUDIT LOG & RBAC ROLES (Owner Only)
+           =============================================================== -->
+      <section class="role-view" id="view-audit" data-roles="owner">
+        <div class="band-section-head">
+          <h2>Audit &amp; Roles</h2>
+          <div class="top-controls-row">
+            <label class="sr-only" for="auditCategoryFilter">Filter Audit Log</label>
+            <select id="auditCategoryFilter" class="compact-input">
+              <option value="all">All Categories</option>
+              <option value="Roles">Roles</option>
+              <option value="Fees &amp; Billing">Billing</option>
+              <option value="GPS Intervals">Telemetry</option>
+              <option value="Firebase Limits">Limits</option>
+              <option value="Clients">Clients</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 2-Column Role Assignment & Active Directory -->
+        <div class="split-sheet-grid split-42-58">
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>Assign Role</h3>
+            </div>
+
+            <form class="simple-form" id="roleAssignForm">
+              <div class="editorial-field">
+                <label for="roleEmailInput">Email</label>
+                <input id="roleEmailInput" type="email" class="input-clean" placeholder="finance@miracles.ph" required>
+              </div>
+              <div class="editorial-field">
+                <label for="roleSelectInput">Role</label>
+                <select id="roleSelectInput" class="input-clean">
+                  <option value="accounting">Accounting</option>
+                  <option value="sysadmin">System Admin</option>
+                  <option value="owner">Owner</option>
+                </select>
+              </div>
+              <div class="form-action-row">
+                <button type="submit" class="btn-transit">Assign</button>
+                <p class="inline-form-status" id="roleAssignStatus" role="status"></p>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-sheet">
+            <div class="col-band-head">
+              <h3>Role Directory</h3>
+            </div>
+
+            <div class="table-wrap">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Scope</th>
+                  </tr>
+                </thead>
+                <tbody id="rbacDirectoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimized & Expandable Audit Trail Table -->
+        <div class="surface-sheet audit-collapsible" id="auditTrailSheet">
+          <div class="audit-collapse-head">
+            <div class="audit-title-meta">
+              <div class="audit-title-row">
+                <h3>Audit Trail</h3>
+                <span class="mono-index-tag" id="auditCountBadge">0 Events</span>
+              </div>
+              <p class="bt-card-sub" id="auditSummaryPreview" hidden></p>
+            </div>
+
+            <button class="btn-hairline" id="btnToggleAuditLog" type="button" aria-expanded="false" aria-controls="auditTrailBody">
+              Expand Log &#9662;
+            </button>
+          </div>
+
+          <div class="audit-collapse-body" id="auditTrailBody" hidden>
+            <div class="table-wrap">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Role</th>
+                    <th>Category</th>
+                    <th>Target</th>
+                    <th>Change</th>
+                  </tr>
+                </thead>
+                <tbody id="auditLogTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Edge Footer -->
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <p>&copy; 2026 BusTracker&reg; &middot; Calaca &rlarr; Lipa City &middot; Anchor Client: Miracles UV Express</p>
+          <div class="footer-links">
+            <a href="/miracles/track">Live Map</a>
+            <a href="/home">Public Site</a>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+  <!-- MODAL 1: Add / Edit Client -->
+  <div class="modal-backdrop" id="clientModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
+      <button class="modal-close" id="closeClientModal" type="button" aria-label="Close">&times;</button>
+      <p class="modal-eyebrow">Client Directory</p>
+      <h3 class="modal-title" id="clientModalTitle">Add / Edit Client</h3>
+      <form class="simple-form" id="clientForm">
+        <input type="hidden" id="clientIdInput">
+        <div class="editorial-field">
+          <label for="clientNameInput">Company Name</label>
+          <input id="clientNameInput" type="text" class="input-clean" placeholder="e.g. Miracles UV Express" required>
+        </div>
+        <div class="editorial-field">
+          <label for="clientRouteFromInput">Where / Operating Route</label>
+          <div class="form-grid-2">
+            <div class="route-box-field">
+              <span class="route-box-prefix">From</span>
+              <input id="clientRouteFromInput" type="text" class="input-clean" placeholder="Origin (e.g. Calaca)" required>
+            </div>
+            <div class="route-box-field">
+              <span class="route-box-prefix">To</span>
+              <input id="clientRouteToInput" type="text" class="input-clean" placeholder="Destination (e.g. Lipa City)" required>
+            </div>
+          </div>
+          <input id="clientCorridorInput" type="hidden">
+        </div>
+        <div class="editorial-field">
+          <label for="clientWorkStartInput">Working Hours (Cuts Off Live Tracking After Hours)</label>
+          <div class="form-grid-2">
+            <div class="route-box-field">
+              <span class="route-box-prefix">Start</span>
+              <input id="clientWorkStartInput" type="time" class="input-clean" value="05:00" required>
+            </div>
+            <div class="route-box-field">
+              <span class="route-box-prefix">Cutoff</span>
+              <input id="clientWorkEndInput" type="time" class="input-clean" value="21:00" required>
+            </div>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="editorial-field">
+            <label for="clientPlanInput">Plan / Tier</label>
+            <input id="clientPlanInput" type="text" class="input-clean" placeholder="Standard Fleet">
+          </div>
+          <div class="editorial-field">
+            <label for="clientStatusInput">Status</label>
+            <select id="clientStatusInput" class="input-clean">
+              <option value="active">Active</option>
+              <option value="trial">Trial</option>
+              <option value="inactive">Inactive / Churned</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="editorial-field">
+            <label for="clientUnitsInput">Contracted Units</label>
+            <input id="clientUnitsInput" type="number" min="0" max="999" class="input-clean" value="4">
+          </div>
+          <div class="editorial-field">
+            <label for="clientFeeInput">Monthly Fee (&#8369;)</label>
+            <input id="clientFeeInput" type="number" step="0.01" min="0" class="input-clean" placeholder="Leave blank if unset">
+          </div>
+          <div class="editorial-field">
+            <label for="clientIntervalInput">GPS Interval (s)</label>
+            <select id="clientIntervalInput" class="input-clean">
+              <option value="5">5s (Live Fast)</option>
+              <option value="10">10s</option>
+              <option value="15">15s (Balanced)</option>
+              <option value="30">30s (Eco)</option>
+              <option value="60">60s (Minimal)</option>
+            </select>
+          </div>
+        </div>
+        <div class="editorial-field">
+          <label for="clientJoinDateInput">Join Date</label>
+          <input id="clientJoinDateInput" type="date" class="input-clean">
+        </div>
+        <div class="form-action-row form-action-row-split">
+          <button type="submit" class="btn-transit">Save Client &rarr;</button>
+          <button type="button" class="btn-decline btn-modal-delete is-hidden" id="btnDeleteClientModal">Delete Client</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Firebase RTDB Plan & Console Usage Calibration -->
+  <div class="modal-backdrop" id="planModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+      <button class="modal-close" id="closePlanModal" type="button" aria-label="Close">&times;</button>
+      <p class="modal-eyebrow">Firebase RTDB Configuration</p>
+      <h3 class="modal-title" id="planModalTitle">Plan Limits &amp; Usage Calibration</h3>
+      <p class="modal-hint">Select your Firebase RTDB plan or enter exact readings from Firebase Console &rarr; Usage to calibrate projections and estimates.</p>
+      <form class="simple-form" id="planConfigForm">
+        <div class="form-grid-2">
+          <div class="editorial-field">
+            <label for="cfgPlanSelect">Firebase Plan</label>
+            <select id="cfgPlanSelect" class="input-clean">
+              <option value="spark">Spark (Free: 100 Conn &middot; 1 GB &middot; 10 GB DL)</option>
+              <option value="blaze">Blaze (Pay-as-you-go + Soft Caps)</option>
+            </select>
+          </div>
+          <div class="editorial-field">
+            <label for="cfgUsdPhpInput">USD &rarr; PHP Rate</label>
+            <input id="cfgUsdPhpInput" type="number" step="0.1" min="1" class="input-clean" value="58">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="editorial-field">
+            <label for="cfgConnCapInput">Connections Limit</label>
+            <input id="cfgConnCapInput" type="number" min="1" class="input-clean" value="100">
+          </div>
+          <div class="editorial-field">
+            <label for="cfgStoredCapGbInput">Storage Cap (GB)</label>
+            <input id="cfgStoredCapGbInput" type="number" step="0.1" min="0.1" class="input-clean" value="1">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="editorial-field">
+            <label for="cfgDownloadCapGbInput">Download Cap (GB/mo)</label>
+            <input id="cfgDownloadCapGbInput" type="number" step="0.5" min="0.5" class="input-clean" value="10">
+          </div>
+          <div class="editorial-field">
+            <label for="cfgUploadCapGbInput">Write Budget Alert (GB/mo)</label>
+            <input id="cfgUploadCapGbInput" type="number" step="0.5" min="0.5" class="input-clean" value="5">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="editorial-field">
+            <label for="cfgConsoleDownloadMbInput">Console DL (MB)</label>
+            <input id="cfgConsoleDownloadMbInput" type="number" step="0.1" min="0" class="input-clean" placeholder="Auto est.">
+          </div>
+          <div class="editorial-field">
+            <label for="cfgConsoleUploadMbInput">Console UL (MB)</label>
+            <input id="cfgConsoleUploadMbInput" type="number" step="0.1" min="0" class="input-clean" placeholder="Auto est.">
+          </div>
+          <div class="editorial-field">
+            <label for="cfgConsoleConnInput">Peak Conn.</label>
+            <input id="cfgConsoleConnInput" type="number" min="0" class="input-clean" placeholder="Auto live">
+          </div>
+        </div>
+        <div class="form-action-row">
+          <button type="submit" class="btn-transit">Apply Limits &rarr;</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Driver Login & QR Code Assignment Console -->
+  <div class="modal-backdrop" id="driverAccountsModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="driverAccountsModalTitle">
+      <button class="modal-close" id="closeDriverAccountsModal" type="button" aria-label="Close">&times;</button>
+      <p class="modal-eyebrow">Driver App Authentication &amp; QR Stickers</p>
+      <h3 class="modal-title" id="driverAccountsModalTitle">Driver Login &amp; Bus QR Assignment</h3>
+      <p class="modal-hint">Select a client operator, assign the driver to a bus unit (Bus 01 &ndash; 04), and generate or copy the authenticated QR code for the Driver App.</p>
+
+      <form class="simple-form" id="createDriverAccountForm">
+        <div class="form-grid-2">
+          <div class="editorial-field">
+            <label for="driverClientSelect">Select Client</label>
+            <select id="driverClientSelect" class="input-clean" required></select>
+          </div>
+          <div class="editorial-field">
+            <label for="driverBusSelect" id="driverBusCountLabel">Assign to Bus (4 Units)</label>
+            <select id="driverBusSelect" class="input-clean" required>
+              <option value="bus_01">Bus 01 &mdash; NBD-4821</option>
+              <option value="bus_02">Bus 02 &mdash; NBC-9102</option>
+              <option value="bus_03">Bus 03 &mdash; NAA-3310</option>
+              <option value="bus_04">Bus 04 &mdash; NBZ-7714</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="editorial-field">
+            <label for="driverFullNameInput">Driver Name</label>
+            <input id="driverFullNameInput" type="text" class="input-clean" placeholder="e.g. Mang Cardo" required>
+          </div>
+          <div class="editorial-field">
+            <label for="driverUsernameInput">Driver Username</label>
+            <input id="driverUsernameInput" type="text" class="input-clean" placeholder="e.g. cardo" required>
+          </div>
+          <div class="editorial-field">
+            <label for="driverPasswordInput">Access Password (Min 6 chars)</label>
+            <div class="pin-input-wrap">
+              <input id="driverPasswordInput" type="password" class="input-clean" minlength="6" autocomplete="new-password" placeholder="Min 6 chars (e.g. Cardo#2026)" required>
+              <button type="button" class="pin-eye-btn" data-toggle-pin="driverPasswordInput" aria-label="Show PIN" aria-pressed="false" title="Show / Hide PIN">
+                <svg class="icon-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="icon-eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-action-row">
+          <button type="submit" class="btn-transit">Save Driver Login &amp; Generate QR &rarr;</button>
+          <button type="button" class="btn-hairline" id="btnModalCopySelectedQr">Copy Selected Bus QR</button>
+          <p class="inline-form-status" id="driverAccountFormStatus" role="status"></p>
+        </div>
+      </form>
+
+      <div class="dash-qr-stickers-grid" id="dashQrStickersGrid" style="margin-top: 1.15rem;">
+        <!-- Populated dynamically by dashboard/script.js with Bus 01–04 QR codes, assigned client/driver, and Copy QR buttons -->
+      </div>
+
+      <div class="table-wrap" style="margin-top: 1.15rem;">
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Assigned Bus</th>
+              <th>Driver Name</th>
+              <th>Username</th>
+              <th>Auth Status</th>
+              <th class="act-col">QR / Action</th>
+            </tr>
+          </thead>
+          <tbody id="driverAccountsTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="dash-qr-modal-foot">
+        <span class="cell-sub">Only authenticated Driver Logins &amp; QR Codes can sign into the Driver App</span>
+        <button type="button" class="btn-transit" id="btnPrintQrStickers">Print QR Stickers</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase App, Auth & Realtime Database SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="/dashboard/qr-local.js?v=1"></script>
+  <script src="/dashboard/script.js?v=27"></script>
+</body>
+
+</html>

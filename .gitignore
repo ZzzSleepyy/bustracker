@@ -1,0 +1,23 @@
+# Firebase CLI cache
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
+# Editor / OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak
+*.log
+
+# Node & local environment secrets
+node_modules/
+.env
+.env.*
+
+# Keystores & machine-local Android/Flutter paths
+*.jks
+*.keystore
+key.properties
+local.properties

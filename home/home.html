@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusTracker: An Integrated Bus Tracking, Monitoring, and AI Analytics System</title>
+    <meta name="description" content="BusTracker: An Integrated Bus Tracking, Monitoring, and AI Analytics System — real-time bus tracking for commuters and fleet telemetry along Calaca – Lipa City. Powering Miracles Transport Corporation.">
+
+    <!-- Crisp modern transit typefaces -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- MapLibre GL JS (OpenFreeMap Vector Tiles, Zero API Keys) -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+    <!-- BusTracker Swiss Transit Editorial Stylesheet -->
+    <link rel="stylesheet" href="/home/style.css?v=51">
+</head>
+
+<body>
+    <!-- Top Luminous Scroll Line -->
+    <div class="scroll-progress-line" id="scrollProgressLine"></div>
+
+    <!-- Dynamic Animated Transit Vector Background Canvas (Scroll-Driven 3D Bus) -->
+    <canvas id="transitMeshCanvas" class="transit-bg-canvas" aria-hidden="true"></canvas>
+    <div class="ambient-dusk-orbs" aria-hidden="true"></div>
+
+    <!-- Minimalist Radar Preloader -->
+    <div class="bt-preloader" id="btPreloader">
+        <div class="bt-preloader-content">
+            <div class="bt-preloader-radar"></div>
+            <div class="bt-preloader-track">
+                <div class="bt-preloader-bar" id="btPreloaderBar"></div>
+            </div>
+            <div class="bt-preloader-meta">
+                <span id="btPreloaderSub">Syncing transit telemetry...</span>
+                <span id="btPreloaderCount">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edge-to-Edge Hairline Navigation Bar -->
+    <header class="nav-wrap">
+        <nav class="top-nav" aria-label="Primary navigation">
+            <div class="nav-left">
+                <a class="nav-brand" href="/home" aria-label="BusTracker Home">
+                    <span class="nav-brand-title">BusTracker<sup>&reg;</sup></span>
+                </a>
+            </div>
+
+            <div class="nav-right">
+                <a class="nav-link" href="https://bustracker-miracles.ninocabs65.workers.dev/miracles/dashboard?sample=1">Miracles Dashboard</a>
+                <a class="nav-link" href="/miracles/track">Live Map &nearr;</a>
+                <button class="btn-nav-login" type="button" data-open-login>Login</button>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- ==========================================================================
+             HERO SECTION (Asymmetric Swiss Editorial)
+             Leaves generous room for the 3D bus sequence turning on the right
+             ========================================================================== -->
+        <section class="hero-section" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <h1 class="hero-title" id="hero-title">
+                    BusTracker
+                </h1>
+                <p class="hero-system-title">
+                    An Integrated Bus Tracking, Monitoring, and AI Analytics System
+                </p>
+
+                <p class="hero-sub">
+                    Live vehicle tracking for commuters and operators along Calaca &rlarr; Lipa City.
+                </p>
+
+                <div class="hero-actions">
+                    <a class="btn-secondary-transit" href="https://bustracker-miracles.ninocabs65.workers.dev/miracles/dashboard?sample=1">
+                        <span>Miracles Dashboard</span>
+                    </a>
+                    <a class="btn-primary-transit" href="/miracles/track">
+                        <span>Open Live Map</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Dedicated visual space for 3D Bus Sequence -->
+            <div class="hero-bus-stage" aria-hidden="true"></div>
+
+            <!-- Architectural Telemetry Scroll Cue (Non-Generic) -->
+            <button type="button" class="hero-scroll-cue" id="heroScrollCue" aria-label="Scroll down to rotate vehicle and view transit stops">
+                <span class="scroll-cue-thread">
+                    <span class="scroll-cue-beam"></span>
+                </span>
+                <span class="scroll-cue-meta">
+                    <span class="scroll-cue-label">SCROLL TO ROTATE</span>
+                    <span class="scroll-cue-angle" id="heroBusAngle">00&deg; PROFILE</span>
+                </span>
+            </button>
+        </section>
+
+        <!-- ==========================================================================
+             PINNED SCROLLYTELLING STAGE: "THE CONNECTED TRANSIT ROUTE"
+             Mathematically locked timeline on left + Unboxed editorial text on right
+             ========================================================================== -->
+        <section class="scrollytelling-track" id="solutions" aria-labelledby="scrolly-card-heading-0">
+            <div class="scrollytelling-sticky-stage">
+                <!-- Left: Route Timeline with Mathematically Anchored Station Nodes -->
+                <div class="scrolly-route-timeline" aria-hidden="true">
+                    <div class="scrolly-route-rail"></div>
+                    <div class="scrolly-route-progress" id="scrollyRouteProgress"></div>
+                    <div class="scrolly-moving-node" id="scrollyMovingNode"></div>
+
+                    <!-- Stop 1 (Zoom In) -->
+                    <div class="scrolly-step-node is-active" id="scrollyNode0" data-scrolly-step="0">
+                        <span class="scrolly-step-bullet zoom-in" aria-label="Stop 1">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </span>
+                        <div class="scrolly-step-info">
+                            <span class="scrolly-step-code">Stop 01</span>
+                            <span class="scrolly-step-title">Commuter</span>
+                        </div>
+                    </div>
+
+                    <!-- Stop 2 (Station Node) -->
+                    <div class="scrolly-step-node" id="scrollyNode1" data-scrolly-step="1">
+                        <span class="scrolly-step-bullet bullet-dot" aria-label="Stop 2">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
+                        </span>
+                        <div class="scrolly-step-info">
+                            <span class="scrolly-step-code">Stop 02</span>
+                            <span class="scrolly-step-title">Driver</span>
+                        </div>
+                    </div>
+
+                    <!-- Stop 3 (Zoom Out) -->
+                    <div class="scrolly-step-node" id="scrollyNode2" data-scrolly-step="2">
+                        <span class="scrolly-step-bullet zoom-out" aria-label="Stop 3">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </span>
+                        <div class="scrolly-step-info">
+                            <span class="scrolly-step-code">Stop 03</span>
+                            <span class="scrolly-step-title">Operator</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Unboxed Architectural Editorial Captions (Zero Generic Cards) -->
+                <div class="scrolly-cards-viewport">
+                    <!-- Pillar 01: Commuter -->
+                    <article class="scrolly-card is-active" id="scrollyCard0">
+                        <span class="card-eyebrow">01 &mdash; FOR COMMUTERS</span>
+                        <h3 class="scrolly-card-title" id="scrolly-card-heading-0">See incoming rides in real time.</h3>
+                        <p class="scrolly-card-desc">
+                            Open the live map in any browser to track approaching buses along the route. No app download needed.
+                        </p>
+                        <a class="card-link" href="/miracles/track">
+                            <span>Open Live Map</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </article>
+
+                    <!-- Pillar 02: Driver -->
+                    <article class="scrolly-card" id="scrollyCard1">
+                        <span class="card-eyebrow">02 &mdash; FOR DRIVERS</span>
+                        <h3 class="scrolly-card-title">Automatic GPS from any phone.</h3>
+                        <p class="scrolly-card-desc">
+                            Turns a driver&rsquo;s smartphone into a 5-second transponder with screen-wake retention.
+                        </p>
+                        <div class="scrolly-driver-actions">
+                            <a class="card-link" href="#driver-apk" data-smooth-anchor>
+                                <span>Download DriverBusTracker</span>
+                                <span aria-hidden="true">&darr;</span>
+                            </a>
+                            <span class="card-meta">5.0s Live Pulse</span>
+                        </div>
+                    </article>
+
+                    <!-- Pillar 03: Operator -->
+                    <article class="scrolly-card" id="scrollyCard2">
+                        <span class="card-eyebrow">03 &mdash; FOR OPERATORS</span>
+                        <h3 class="scrolly-card-title">Live fleet &amp; fare oversight.</h3>
+                        <p class="scrolly-card-desc">
+                            Monitor active units, route headway, and daily concession fare logs in one view.
+                        </p>
+                        <button class="card-link btn-link-reset" type="button" data-open-login>
+                            <span>Login</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </button>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fixed Edge-to-Edge Converging Clouds Canvas Layer across Miracles UV & Founding Client -->
+        <div id="caseStudyClouds" class="clouds-fixed-layer" aria-hidden="true"></div>
+        <!-- Full-Viewport OpenFreeMap Stage (Zooms out from You Are Here -> Entered Route) -->
+        <div id="availMapStage" class="avail-map-stage" aria-hidden="true"></div>
+        <div id="availMapFeather" class="avail-map-feather" aria-hidden="true"></div>
+
+        <!-- ==========================================================================
+             FLAGSHIP CORRIDOR (Sticky Atmospheric Stage over Converging Clouds)
+             ========================================================================== -->
+        <section class="case-study-section" id="case-study" aria-labelledby="case-title">
+            <div class="case-study-sticky-inner">
+                <div class="case-study-split">
+                    <div class="case-study-lead">
+                        <span class="section-tag">ACTIVE CORRIDOR</span>
+                        <h2 class="case-title" id="case-title">
+                            Miracles UV Express
+                        </h2>
+                        <p class="case-route-subtitle">
+                            Calaca &rlarr; Lipa City
+                        </p>
+                    </div>
+
+                    <!-- Tabular Hairline-Separated Metrics (Zero Boxed Widgets) -->
+                    <div class="stats-row">
+                        <div class="stat-col">
+                            <span class="stat-number" data-count="4" data-pad="2">04</span>
+                            <span class="stat-name">Active Units</span>
+                        </div>
+                        <div class="stat-col">
+                            <span class="stat-number" data-count="5.0" data-decimals="1" data-suffix="s">5.0s</span>
+                            <span class="stat-name">GPS Interval</span>
+                        </div>
+                        <div class="stat-col">
+                            <span class="stat-number">&#8369;0</span>
+                            <span class="stat-name">Hardware Cost</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================================
+             FOUNDING CLIENT (Sticky Asymmetric Emblem Showcase over Clouds)
+             ========================================================================== -->
+        <section class="clients-section" id="clients" aria-labelledby="clients-title">
+            <div class="client-sticky-inner">
+                <div class="client-split-wrap">
+                    <div class="client-emblem-container">
+                        <img class="client-emblem-img" src="/home/assets/miracles-logo.webp" alt="Miracles Transport Corporation Official Emblem" width="360" height="310" loading="lazy">
+                    </div>
+
+                    <div class="client-info-col">
+                        <span class="section-tag">FOUNDING PARTNER</span>
+                        <h2 class="client-brand-title" id="clients-title">
+                            Miracles Transport Corporation
+                        </h2>
+                        <p class="client-route-label">
+                            Calaca &rlarr; Lipa City
+                        </p>
+                        <p class="client-note">
+                            Pioneer fleet operator deploying live browser-based GPS tracking across Batangas.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================================
+             DRIVER COMPANION APK SHOWCASE (3D Interactive Phone Stage & Horizontal Track)
+             ========================================================================== -->
+        <section class="driver-download-band" id="driver-apk" aria-labelledby="driver-apk-title">
+            <div class="driver-apk-sticky">
+                <div class="driver-apk-grid">
+                    <!-- Left: Headline, Horizontal 3-Step Track, & APK Download -->
+                    <div class="driver-apk-lead">
+                        <span class="section-tag">DRIVER COMPANION &middot; ANDROID APK</span>
+                        <h2 class="driver-apk-title editorial-kinetic" id="driver-apk-title">Download DriverBusTracker now.</h2>
+                        <p class="driver-apk-sub">
+                            Install on your driver smartphone for 5-second live GPS broadcasting, QR unit login, and automatic shift completion after working hours.
+                        </p>
+
+                        <!-- Orthogonal Horizontal 3-Phase Progress Track (Replaces vertical rail) -->
+                        <div class="driver-horiz-track" id="driverHorizTrack">
+                            <div class="driver-horiz-bar" aria-hidden="true">
+                                <div class="driver-horiz-fill" id="driverHorizFill"></div>
+                            </div>
+                            <div class="driver-horiz-tabs" role="tablist" aria-label="Driver onboarding steps">
+                                <button type="button" class="driver-horiz-tab is-active" data-apk-step="0" role="tab" aria-selected="true">
+                                    <span class="horiz-tab-num">01</span>
+                                    <span class="horiz-tab-label">Install APK</span>
+                                </button>
+                                <button type="button" class="driver-horiz-tab" data-apk-step="1" role="tab" aria-selected="false">
+                                    <span class="horiz-tab-num">02</span>
+                                    <span class="horiz-tab-label">Scan QR</span>
+                                </button>
+                                <button type="button" class="driver-horiz-tab" data-apk-step="2" role="tab" aria-selected="false">
+                                    <span class="horiz-tab-num">03</span>
+                                    <span class="horiz-tab-label">Start Duty</span>
+                                </button>
+                            </div>
+                            <p class="driver-horiz-caption" id="driverHorizCaption">
+                                Open DriverBusTracker.apk on the unit&rsquo;s Android phone and allow install.
+                            </p>
+                        </div>
+
+                        <div class="driver-apk-actions">
+                            <a class="btn-primary-transit driver-apk-btn" href="https://github.com/ZzzSleepyy/bustracker-driver/releases/download/v1.0.3/DriverBusTracker.apk" rel="noopener noreferrer">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+                                    <path d="M12 3v12"/>
+                                    <polyline points="7 11 12 16 17 11"/>
+                                    <path d="M5 20h14"/>
+                                </svg>
+                                <span>Download DriverBusTracker now</span>
+                                <span class="apk-btn-size">APK &middot; 23.1 MB</span>
+                            </a>
+                        </div>
+
+                        <div class="driver-apk-meta-row" aria-label="Package specifications">
+                            <span>Android ARM / ARM64 Release</span>
+                            <span>QR &amp; Credential Routing</span>
+                            <span>v1.0.3 &middot; GitHub Release</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Scroll-Tilting 3D Wireframe Android Phone Stage -->
+                    <div class="driver-phone-stage" id="driverPhoneStage">
+                        <div class="driver-phone-tilt" id="driverPhoneTilt">
+                            <div class="driver-phone-chassis" aria-label="DriverBusTracker app preview">
+                                <div class="phone-top-bar">
+                                    <span class="phone-speaker" aria-hidden="true"></span>
+                                    <span class="phone-ver">v1.0.3 &middot; ARM64</span>
+                                </div>
+
+                                <div class="driver-phone-screen">
+                                    <div class="phone-app-header">
+                                        <span class="phone-app-brand">DriverBusTracker</span>
+                                        <span class="phone-app-pill" id="phoneStagePill">STEP 01</span>
+                                    </div>
+
+                                    <!-- Screen 01: Install APK -->
+                                    <div class="phone-screen-pane is-active" data-phone-pane="0">
+                                        <div class="pane-install-badge">
+                                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                                <polyline points="14 2 14 8 20 8"/>
+                                                <path d="M12 12v6"/>
+                                                <polyline points="9.5 15.5 12 18 14.5 15.5"/>
+                                            </svg>
+                                            <div>
+                                                <strong>DriverBusTracker.apk</strong>
+                                                <span>23.1 MB &middot; Android Package</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="pane-install-meter">
+                                            <div class="pane-meter-head">
+                                                <span>INSTALL &amp; VERIFY</span>
+                                                <span id="phoneInstallPct">100%</span>
+                                            </div>
+                                            <div class="pane-meter-track">
+                                                <div class="pane-meter-fill" id="phoneInstallFill"></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="pane-spec-list">
+                                            <div><span>Origin</span><strong>GitHub Release v1.0.3</strong></div>
+                                            <div><span>Permissions</span><strong>GPS &amp; Camera QR</strong></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Screen 02: Scan Bus QR -->
+                                    <div class="phone-screen-pane" data-phone-pane="1">
+                                        <div class="pane-qr-reticle">
+                                            <span class="reticle-corner tl" aria-hidden="true"></span>
+                                            <span class="reticle-corner tr" aria-hidden="true"></span>
+                                            <span class="reticle-corner bl" aria-hidden="true"></span>
+                                            <span class="reticle-corner br" aria-hidden="true"></span>
+                                            <div class="pane-qr-scanline" id="phoneQrScanline" aria-hidden="true"></div>
+                                            <svg class="pane-qr-svg" viewBox="0 0 84 84" fill="currentColor" aria-hidden="true">
+                                                <path d="M6 6h22v22H6V6zm4 4v14h14V10H10zm4 4h6v6h-6v-6zm42-8h22v22H56V6zm4 4v14h14V10H60zm4 4h6v6h-6v-6zM6 56h22v22H6V56zm4 4v14h14V60H10zm4 4h6v6h-6v-6zm20-52h8v8h-8v-8zm12 4h6v10h-6V16zM34 32h16v8H34v-8zm20 4h8v12h-8V36zm14 0h10v6H68v-6zm-34 12h12v14H34V48zm18 6h14v8H52v-8zm18 8h8v16h-8V62zM40 68h14v10H40V68zm-8-26h6v6h-6v-6zm20-16h8v6h-8v-6z"/>
+                                            </svg>
+                                        </div>
+                                        <div class="pane-qr-result">
+                                            <span class="qr-status-dot" aria-hidden="true"></span>
+                                            <div>
+                                                <strong>MIRACLES UV EXPRESS</strong>
+                                                <span>Bus 01 &middot; Unit Credentials Synced</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Screen 03: Start Duty 5s GPS Pulse -->
+                                    <div class="phone-screen-pane" data-phone-pane="2">
+                                        <div class="pane-radar-box">
+                                            <!-- Positron-style Corridor Vector Map (Calaca <-> Lipa City) -->
+                                            <svg class="pane-map-svg" viewBox="0 0 260 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                                                <rect class="pmap-land" width="260" height="130"/>
+                                                <!-- Subtle coastal bay & green parks -->
+                                                <path class="pmap-water" d="M0 104 C42 96 76 118 118 116 L118 130 L0 130 Z"/>
+                                                <rect class="pmap-park" x="18" y="14" width="44" height="26" rx="4"/>
+                                                <rect class="pmap-park" x="174" y="76" width="52" height="30" rx="4"/>
+                                                <!-- Secondary street grid -->
+                                                <g class="pmap-minor">
+                                                    <path d="M0 28 H260 M0 54 H260 M0 82 H260 M42 0 V130 M88 0 V130 M148 0 V130 M204 0 V130"/>
+                                                </g>
+                                                <!-- Major highway casings & white road fills -->
+                                                <g class="pmap-major-casing">
+                                                    <path d="M-8 98 C52 88 92 72 130 62 S198 42 268 26"/>
+                                                    <path d="M74 0 L98 130"/>
+                                                    <path d="M168 0 C162 46 178 88 164 130"/>
+                                                </g>
+                                                <g class="pmap-major-fill">
+                                                    <path d="M-8 98 C52 88 92 72 130 62 S198 42 268 26"/>
+                                                    <path d="M74 0 L98 130"/>
+                                                    <path d="M168 0 C162 46 178 88 164 130"/>
+                                                </g>
+                                            </svg>
+                                            <span class="pane-city-pin is-calaca"><i class="city-pin-sq" aria-hidden="true"></i>CALACA</span>
+                                            <span class="pane-city-pin is-lipa"><i class="city-pin-sq" aria-hidden="true"></i>LIPA</span>
+                                            <span class="radar-ring r1" aria-hidden="true"></span>
+                                            <span class="radar-ring r2" aria-hidden="true"></span>
+                                            <span class="radar-dot" aria-hidden="true"></span>
+                                            <span class="radar-tag">5.0s LIVE PULSE</span>
+                                        </div>
+                                        <div class="pane-duty-rows">
+                                            <div><span>Status</span><strong class="text-online">ON DUTY &middot; BROADCASTING</strong></div>
+                                            <div><span>Corridor</span><strong>Calaca &rlarr; Lipa City</strong></div>
+                                            <div><span>Cutoff</span><strong>Auto End Shift Active</strong></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="driver-phone-shadow" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================================
+             CLIENT AVAILING SECTION (Open Left Rail + Full-Screen Wide MapLibre Canvas)
+             ========================================================================== -->
+        <section class="avail-section" id="avail-tracker" aria-labelledby="avail-title">
+            <div class="avail-open-rail">
+                <div class="avail-preview-col">
+                    <span class="section-tag">DEPLOY ON YOUR FLEET</span>
+                    <h2 class="avail-title editorial-kinetic" id="avail-title">Avail BusTracker for your corridor.</h2>
+
+                    <div class="avail-preview-stage" id="availPreviewStage">
+                        <div class="avail-logo-mount" id="availLogoMount">
+                            <img id="availLogoImg" class="avail-logo-img" alt="Uploaded transit carrier emblem preview" hidden>
+                            <div class="avail-logo-placeholder" id="availLogoPlaceholder" aria-hidden="true">
+                                <svg width="30" height="30" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3">
+                                    <rect x="3" y="3" width="30" height="30" rx="2"/>
+                                    <line x1="3" y1="18" x2="33" y2="18" stroke-opacity="0.35"/>
+                                    <line x1="18" y1="3" x2="18" y2="33" stroke-opacity="0.35"/>
+                                    <rect x="11" y="11" width="14" height="14" rx="1"/>
+                                </svg>
+                                <span class="avail-logo-hint">Emblem</span>
+                            </div>
+                        </div>
+
+                        <div class="avail-spec-readout">
+                            <span class="avail-spec-label">CARRIER SPEC</span>
+                            <strong class="avail-spec-name" id="availPreviewName">Your Transit Line</strong>
+                            <span class="avail-spec-route" id="availPreviewRoute">From &rlarr; To</span>
+                            <div class="avail-spec-meta">
+                                <span class="avail-spec-units" id="availPreviewFleet">4 Active Units</span>
+                                <span class="avail-spec-hours" id="availPreviewHours">05:00 &ndash; 21:00</span>
+                                <button type="button" class="avail-clear-logo" id="availClearLogo" hidden>Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="avail-form-col">
+                    <form class="avail-form" id="availForm" novalidate>
+                        <div class="avail-field">
+                            <label for="availCompany">Operator / Company Name</label>
+                            <input id="availCompany" name="company" type="text" placeholder="e.g. Batangas Southern Transit" autocomplete="organization" required>
+                        </div>
+
+                        <div class="avail-field">
+                            <div class="avail-label-row">
+                                <label for="availRouteFrom">Where / Operating Route</label>
+                                <span class="avail-route-sync" id="availRouteSync"></span>
+                            </div>
+                            <div class="avail-route-pair">
+                                <div class="avail-sub-input">
+                                    <span class="avail-sub-prefix">From</span>
+                                    <input id="availRouteFrom" name="routeFrom" type="text" placeholder="e.g. Batangas City" required>
+                                </div>
+                                <span class="avail-pair-sep" aria-hidden="true">&rarr;</span>
+                                <div class="avail-sub-input">
+                                    <span class="avail-sub-prefix">To</span>
+                                    <input id="availRouteTo" name="routeTo" type="text" placeholder="e.g. Calamba" required>
+                                </div>
+                            </div>
+                            <input id="availRoute" name="route" type="hidden">
+                        </div>
+
+                        <div class="avail-field">
+                            <div class="avail-label-row">
+                                <label for="availWorkStart">Working Hours (Live Tracking Cutoff)</label>
+                                <span class="avail-hours-badge is-active" id="availHoursStatus">Live Active</span>
+                            </div>
+                            <div class="avail-route-pair avail-hours-pair">
+                                <div class="avail-sub-input">
+                                    <span class="avail-sub-prefix">Start</span>
+                                    <input id="availWorkStart" name="workStart" type="time" value="05:00" required>
+                                </div>
+                                <span class="avail-pair-sep" aria-hidden="true">to</span>
+                                <div class="avail-sub-input">
+                                    <span class="avail-sub-prefix">Cutoff</span>
+                                    <input id="availWorkEnd" name="workEnd" type="time" value="21:00" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="avail-field-row">
+                            <div class="avail-field">
+                                <label for="availFleetCount">How Many Buses</label>
+                                <div class="avail-stepper">
+                                    <button type="button" class="avail-step-btn" id="availFleetMinus" aria-label="Decrease fleet size">&minus;</button>
+                                    <input id="availFleetCount" name="fleetCount" type="number" min="1" max="999" value="4" inputmode="numeric" required>
+                                    <button type="button" class="avail-step-btn" id="availFleetPlus" aria-label="Increase fleet size">+</button>
+                                </div>
+                            </div>
+
+                            <div class="avail-field">
+                                <label for="availContact">Operator Email</label>
+                                <input id="availContact" name="contact" type="email" placeholder="ops@carrier.ph" autocomplete="email" required>
+                            </div>
+                        </div>
+
+                        <div class="avail-field">
+                            <label for="availLogoInput">Company Logo (PNG, JPG, WebP, SVG)</label>
+                            <div class="avail-upload-row" id="availUploadDrop">
+                                <input id="availLogoInput" class="avail-file-native" name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                                <label class="avail-upload-trigger" for="availLogoInput">Upload Emblem &uarr;</label>
+                                <span class="avail-upload-filename" id="availUploadFilename">Drop emblem or choose file</span>
+                            </div>
+                        </div>
+
+                        <div class="avail-form-footer">
+                            <button class="btn-primary-transit" id="availSubmitBtn" type="submit">
+                                <span>Avail Fleet Tracker</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </button>
+                            <p class="avail-message" id="availMessage" role="status"></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Edge-to-Edge Hairline Footer -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <p>&copy; 2026 BusTracker&reg; &middot; Miracles Transport Corporation</p>
+            <div class="footer-links">
+                <a href="/miracles/track">Live Map</a>
+                <a href="#driver-apk" data-smooth-anchor>Driver APK</a>
+                <a href="#" data-open-login>Login</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Operations Login Modal Dialog -->
+    <div class="login-modal" id="loginModal" aria-hidden="true">
+        <div class="login-modal-backdrop" data-close-login></div>
+        <div class="login-modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-login-title">
+            <button class="login-modal-close" type="button" data-close-login aria-label="Close dialog">&times;</button>
+            <p class="modal-eyebrow">Operations Console</p>
+            <h2 id="modal-login-title" class="modal-title">Operator Sign In</h2>
+            <p class="modal-desc">Access the BusTracker fleet management console.</p>
+
+            <form class="login-form" id="modalLoginForm">
+                <div class="form-group">
+                    <label for="modalEmail">Official Email</label>
+                    <input id="modalEmail" name="email" type="email" autocomplete="email" placeholder="owner@miracles.ph" required>
+                </div>
+                <div class="form-group">
+                    <label for="modalPassword">Console Password</label>
+                    <input id="modalPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••••••" required>
+                </div>
+                <button class="login-submit" type="submit">Access Fleet Console &rarr;</button>
+                <p class="login-message" id="modalLoginMessage" role="status"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Three.js for Flagship Top-Down Converging Clouds -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Firebase App & Authentication SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <!-- BusTracker Interactive & Dynamic Transit Mesh Canvas Script -->
+    <script src="/home/script.js?v=67"></script>
+</body>
+
+</html>

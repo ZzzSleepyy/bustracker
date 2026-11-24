@@ -17,7 +17,9 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
   <!-- BusTracker Editorial Operations Stylesheet -->
-  <link rel="stylesheet" href="/dashboard/style.css?v=19">
+  <link rel="stylesheet" href="/dashboard/style.css?v=23">
+  <!-- Light-Mode 3D AI Dashboard Companion -->
+  <link rel="stylesheet" href="/dashboard/companion/chat-prompt.css?v=7">
 
   <style>
     html:not(.auth-verified) body {
@@ -26,7 +28,21 @@
   </style>
 </head>
 
-<body>
+<body class="bt-preloading">
+  <!-- Minimalist Radar Asset Preloader (Synced with home.html) -->
+  <div class="bt-preloader" id="btDashPreloader" role="status" aria-live="polite" aria-label="Loading BusTracker Console">
+    <div class="bt-preloader-content">
+      <div class="bt-preloader-radar" aria-hidden="true"></div>
+      <div class="bt-preloader-track">
+        <div class="bt-preloader-bar" id="btDashPreloaderBar"></div>
+      </div>
+      <div class="bt-preloader-meta">
+        <span id="btDashPreloaderSub">Loading console assets...</span>
+        <span id="btDashPreloaderCount">0%</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Luminous Top Scroll Line -->
   <div class="scroll-progress-line" id="scrollProgressLine" aria-hidden="true"></div>
 
@@ -1306,12 +1322,21 @@
     </div>
   </div>
 
+  <!-- Floating Light-Mode 3D AI Companion Dock -->
+  <div class="ai-companion-dock" id="aiCompanionDock" aria-label="AI Dashboard Companion">
+    <div id="ai-chat"></div>
+  </div>
+
   <!-- Firebase App, Auth & Realtime Database SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="/dashboard/qr-local.js?v=1"></script>
-  <script src="/dashboard/script.js?v=27"></script>
+  <script src="/dashboard/script.js?v=28"></script>
+  <!-- 3D AI Companion Engine & Dashboard Bootstrap -->
+  <script src="/dashboard/companion/companion3d.js?v=1"></script>
+  <script src="/dashboard/companion/chat-prompt.js?v=19"></script>
+  <script src="/dashboard/companion/dashboard-companion.js?v=9"></script>
 </body>
 
 </html>

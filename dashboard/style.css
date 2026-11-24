@@ -571,7 +571,7 @@ code {
   position: relative;
   z-index: 1;
   margin-left: var(--sidebar-w);
-  padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 1.5rem) 2.25rem 3rem;
+  padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 1.5rem) 2.25rem 9.5rem;
 }
 
 .stage-container {
@@ -2557,7 +2557,7 @@ code {
 
   .main-stage {
     margin-left: 0;
-    padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 1.25rem) 1.25rem 2.25rem;
+    padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 1.25rem) 1.25rem 8.5rem;
   }
 
   .mobile-role-strip { display: flex; }
@@ -2604,7 +2604,7 @@ code {
   .preview-select { max-width: 8.5rem; font-size: 0.74rem; }
 
   .main-stage {
-    padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 0.95rem) 0.95rem calc(1.75rem + env(safe-area-inset-bottom, 0px));
+    padding: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 0.95rem) 0.95rem calc(8.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   .kpi-strip { grid-template-columns: 1fr; }
@@ -2794,6 +2794,139 @@ code {
 }
 
 /* ==========================================================================
+   FLOATING LIGHT-MODE 3D AI COMPANION DOCK
+   ========================================================================== */
+.ai-companion-dock {
+  position: fixed;
+  left: calc(var(--sidebar-w) + 1.25rem);
+  right: 1.25rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 900;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ai-companion-dock > #ai-chat {
+  width: min(760px, 100%);
+  pointer-events: none;
+}
+
+@media (max-width: 64rem) {
+  .ai-companion-dock {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ==========================================================================
+   MINIMALIST RADAR ASSET PRELOADER (Synced with home.html)
+   ========================================================================== */
+body.bt-preloading {
+  overflow: hidden;
+}
+
+.bt-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: var(--page-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  transition: opacity 0.35s ease, visibility 0.35s;
+}
+
+.bt-preloader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bt-preloader-content {
+  width: 100%;
+  max-width: 19.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.bt-preloader-radar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--dusk-blue);
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.bt-preloader-radar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px dashed var(--signal);
+  animation: bt-radar-spin 1.8s linear infinite;
+}
+
+.bt-preloader.is-ready .bt-preloader-radar {
+  border-color: var(--route-blue);
+}
+
+.bt-preloader.is-ready .bt-preloader-radar::after {
+  border-color: var(--route-green);
+  animation-duration: 3.6s;
+}
+
+@keyframes bt-radar-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.bt-preloader-track {
+  width: 100%;
+  height: 2px;
+  background: var(--dusk-tint);
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.bt-preloader-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--ink);
+  transition: width 0.2s ease-out;
+}
+
+.bt-preloader-meta {
+  margin-top: 0.65rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.bt-preloader-meta #btDashPreloaderSub {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-preloader-meta #btDashPreloaderCount {
+  color: var(--ink);
+  font-weight: 700;
+  flex: none;
+}
+
+/* ==========================================================================
    PRINT / PDF FINANCIAL STATEMENT STYLESHEET
    ========================================================================== */
 @media print {
@@ -2802,6 +2935,7 @@ code {
     color: #000000 !important;
   }
 
+  .bt-preloader,
   .nav-wrap,
   .left-sidebar,
   .sidebar-backdrop,
@@ -2815,7 +2949,8 @@ code {
   .inline-create-panel,
   form,
   .site-footer,
-  .modal-backdrop {
+  .modal-backdrop,
+  .ai-companion-dock {
     display: none !important;
   }
 

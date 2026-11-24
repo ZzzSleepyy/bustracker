@@ -4014,9 +4014,37 @@ function sampleConnectionPoint() {
   appState.rtdbMetrics.connectionSamples = samples;
 }
 
+let hasDispatchedDashboardReady = false;
+let rtdbHydratedNodes = new Set();
+let rtdbReadyFallbackTimer = null;
+
+function notifyDashboardReadyIfComplete(nodeKey, expectedCount) {
+  if (nodeKey) rtdbHydratedNodes.add(nodeKey);
+  if (hasDispatchedDashboardReady) return;
+  if (!expectedCount || rtdbHydratedNodes.size >= expectedCount) {
+    hasDispatchedDashboardReady = true;
+    clearTimeout(rtdbReadyFallbackTimer);
+    window.btDashboardDataReady = true;
+    window.dispatchEvent(new CustomEvent("bt-dashboard-ready", {
+      detail: {
+        role: getEffectiveRole(),
+        uid: currentUser?.uid || "",
+        email: currentUser?.email || ""
+      }
+    }));
+  }
+}
+
 function attachRtdbListeners() {
+  rtdbHydratedNodes = new Set();
+  hasDispatchedDashboardReady = false;
+  clearTimeout(rtdbReadyFallbackTimer);
+  const expectedCount = actualUserRole === "owner" ? 7 : (actualUserRole === "accounting" ? 6 : 5);
+  rtdbReadyFallbackTimer = setTimeout(() => notifyDashboardReadyIfComplete(null, 0), 1800);
+
   if (!rtdb) {
     pollBusesRestFallback();
+    notifyDashboardReadyIfComplete(null, 0);
     return;
   }
 
@@ -4044,17 +4072,23 @@ function attachRtdbListeners() {
     if (!isAnyTrackingScheduleOpen()) {
       liveBuses = {};
       renderAll();
+      notifyDashboardReadyIfComplete("buses", expectedCount);
       return;
     }
     liveBuses = snap.val() || {};
     sampleConnectionPoint();
     renderAll();
-  }, () => pollBusesRestFallback());
+    notifyDashboardReadyIfComplete("buses", expectedCount);
+  }, () => {
+    pollBusesRestFallback();
+    notifyDashboardReadyIfComplete("buses", expectedCount);
+  });
 
   // Incoming corridor requests from home.html ("Avail BusTracker for your corridor")
   rtdb.ref("clientRequests").on("value", (snap) => {
     appState.clientRequests = snap.val() || {};
     renderAll();
+    notifyDashboardReadyIfComplete("clientRequests", expectedCount);
   });
 
   // Multi-Client Driver Accounts Directory (Non-secret metadata; Auth lives in Firebase Auth + /driverDirectory)
@@ -4072,8 +4106,10 @@ function attachRtdbListeners() {
         syncModalInputsFromSelectedBus();
       }
     }
+    notifyDashboardReadyIfComplete("driverAccounts", expectedCount);
   }, (err) => {
     console.warn("Could not read /driverAccounts RTDB listener:", err);
+    notifyDashboardReadyIfComplete("driverAccounts", expectedCount);
   });
 
   // Public tracking schedule mirror for working hours privacy
@@ -4111,6 +4147,7 @@ function attachRtdbListeners() {
     }
     saveLocalFallbackState();
     renderAll();
+    notifyDashboardReadyIfComplete("clients", expectedCount);
   });
 
   // Owner & Accounting Financial Nodes
@@ -4123,6 +4160,7 @@ function attachRtdbListeners() {
         appState.billing.otherExpenses = Array.isArray(val.otherExpenses) ? val.otherExpenses : Object.values(val.otherExpenses || {});
         renderAll();
       }
+      notifyDashboardReadyIfComplete("billing", expectedCount);
     });
   }
 
@@ -4143,6 +4181,7 @@ function attachRtdbListeners() {
       if (thrEl) thrEl.value = appState.rtdbMetrics.silentThresholdMin || 15;
       renderAll();
     }
+    notifyDashboardReadyIfComplete("rtdbMetrics", expectedCount);
   });
 
   // Owner Audit Log & Role Invites (capped at last 100 events)
@@ -4153,6 +4192,7 @@ function attachRtdbListeners() {
         appState.auditLog = Object.values(val).sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
         if (activeViewKey === "audit") renderAuditView();
       }
+      notifyDashboardReadyIfComplete("auditLog", expectedCount);
     });
 
     rtdb.ref("roleInvites").on("value", (snap) => {
@@ -4161,6 +4201,209 @@ function attachRtdbListeners() {
     });
   }
 }
+
+// Read-only, role-scoped comprehensive live analytics snapshot for AI Companion ('J')
+window.getBusTrackerAiDataReport = function getBusTrackerAiDataReport() {
+  const role = getEffectiveRole() || "owner";
+  const allowedViews = getAllowedViewsForRole(role);
+  const activeMonth = document.getElementById("accountingMonthFilter")?.value || getCurrentMonthKey();
+  const yearStr = activeMonth.slice(0, 4);
+  const now = new Date();
+  const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const hour = now.getHours();
+  const timeOfDay = hour < 12 ? "morning" : (hour < 18 ? "afternoon" : "evening");
+  const dayOfWeek = now.toLocaleDateString("en-US", { weekday: "long" });
+
+  const rtdbSummary = computeRtdbUsageAndLimits();
+  const clients = getClientsArray();
+  const clientCounts = computeClientCounts(activeMonth);
+  const allAlerts = computeActiveAlerts(rtdbSummary);
+  const scopedAlerts = allAlerts.filter((a) => {
+    if (role === "owner") return true;
+    if (role === "accounting") return a.scope === "billing" || (a.scope === "infra" && /quota|plan limit/i.test(a.detail || ""));
+    return a.scope === "infra";
+  });
+
+  const peakLoadPct = Math.max(
+    rtdbSummary.connPct || 0,
+    rtdbSummary.storedPct || 0,
+    rtdbSummary.downloadPct || 0,
+    rtdbSummary.uploadPct || 0
+  );
+
+  const wh = (appState.rtdbMetrics && appState.rtdbMetrics.workingHours) || {};
+  const report = {
+    meta: {
+      date: localDate,
+      dayOfWeek,
+      timeOfDay,
+      userEmail: currentUser?.email || "",
+      userUid: currentUser?.uid || "",
+      role,
+      activeView: activeViewKey,
+      allowedViews,
+      activeMonth,
+      rtdbConnected: isRtdbConnected,
+      trackingScheduleOpen: isAnyTrackingScheduleOpen(),
+      workingHours: {
+        enabled: wh.enabled !== false,
+        start: wh.start || "05:00",
+        end: wh.end || "21:00"
+      }
+    },
+    quotas: {
+      plan: rtdbSummary.cfg.plan === "blaze" ? "Blaze" : "Spark",
+      estMonthlyBillPhp: formatPhp(rtdbSummary.estPhpCost || 0),
+      estMonthlyBillNum: Number(rtdbSummary.estPhpCost || 0),
+      peakLoadPct: Number(peakLoadPct.toFixed(1)),
+      connections: {
+        used: rtdbSummary.currentConnections,
+        cap: rtdbSummary.connCap,
+        pct: Number((rtdbSummary.connPct || 0).toFixed(1)),
+        projection: rtdbSummary.projConnections
+      },
+      storage: {
+        bytes: rtdbSummary.totalStoredBytes,
+        usedText: formatBytes(rtdbSummary.totalStoredBytes),
+        capText: formatBytes(rtdbSummary.storedCapBytes),
+        pct: Number((rtdbSummary.storedPct || 0).toFixed(2)),
+        projection: rtdbSummary.projStorage
+      },
+      downloads: {
+        bytes: rtdbSummary.currentPeriodDownloadBytes,
+        usedText: formatBytes(rtdbSummary.currentPeriodDownloadBytes),
+        capText: formatBytes(rtdbSummary.downloadCapBytes),
+        pct: Number((rtdbSummary.downloadPct || 0).toFixed(1)),
+        projection: rtdbSummary.projDownloads
+      },
+      writes: {
+        bytes: rtdbSummary.currentPeriodUploadBytes,
+        usedText: formatBytes(rtdbSummary.currentPeriodUploadBytes),
+        capText: formatBytes(rtdbSummary.uploadCapBytes),
+        pct: Number((rtdbSummary.uploadPct || 0).toFixed(1)),
+        projection: rtdbSummary.projUploads
+      },
+      topNodes: (rtdbSummary.top5Nodes || []).slice(0, 3).map((n) => `${n.path} (${formatBytes(n.bytes)})`)
+    },
+    alerts: {
+      total: scopedAlerts.length,
+      red: scopedAlerts.filter((a) => a.severity === "red").length,
+      amber: scopedAlerts.filter((a) => a.severity === "amber").length,
+      items: scopedAlerts.slice(0, 8).map((a) => ({ severity: a.severity, title: a.title, detail: a.detail }))
+    },
+    clients: {
+      counts: clientCounts,
+      list: clients.slice(0, 10).map((c) => ({
+        name: c.name,
+        corridor: c.corridor || "",
+        status: c.status || "active",
+        unitsContracted: Number(c.unitsContracted || 0),
+        gpsIntervalSec: Number(c.gpsIntervalSec || 15),
+        workHours: `${c.workStart || "05:00"}-${c.workEnd || "21:00"}`,
+        monthlyFee: (role === "owner" || role === "accounting")
+          ? (c.monthlyFee !== null && c.monthlyFee !== "" && !Number.isNaN(Number(c.monthlyFee)) ? formatPhp(Number(c.monthlyFee)) : "Not set")
+          : undefined
+      }))
+    }
+  };
+
+  // Telemetry & Fleet Health (Owner & System Admin)
+  if (role === "owner" || role === "sysadmin") {
+    const units = rtdbSummary.units || [];
+    const onlineUnits = units.filter((u) => u.isOnlineNow);
+    const silentUnits = units.filter((u) => u.isSilent);
+    const totalContracted = clients.reduce((sum, c) => sum + Number(c.unitsContracted || 0), 0);
+    const dailyBytes = (rtdbSummary.telemetry || []).reduce((s, t) => s + t.dailyBytes, 0);
+    const monthlyBytes = (rtdbSummary.telemetry || []).reduce((s, t) => s + t.monthlyBytes, 0);
+    const intervalWarnings = (rtdbSummary.telemetry || [])
+      .filter((t) => t.intervalSec <= 5 && t.totalUnitsKnown > 0)
+      .map((t) => `${t.client.name} at ${t.intervalSec}s (switching to 15s saves ~${formatBytes(t.savedVs15sBytes)}/mo)`);
+
+    report.telemetry = {
+      trackedUnitsCount: units.length,
+      contractedUnitsTotal: totalContracted,
+      onlineNow: onlineUnits.length,
+      silentCount: silentUnits.length,
+      silentThresholdMin: Number(appState.rtdbMetrics.silentThresholdMin || 15),
+      dailyDataText: formatBytes(dailyBytes),
+      monthlyDataText: formatBytes(monthlyBytes),
+      intervalWarnings,
+      silentUnits: silentUnits.slice(0, 6).map((u) => `${u.busNumber} (${u.clientName}, last seen ${formatRelativeTime(u.timestamp)})`),
+      onlineUnits: onlineUnits.slice(0, 6).map((u) => `${u.busNumber} (${u.driverName}, ${Math.round(u.speed || 0)} km/h)`)
+    };
+  }
+
+  // Financials & Accounting (Owner & Accounting)
+  if (role === "owner" || role === "accounting") {
+    const accMonth = computeAccountingMonth(activeMonth, rtdbSummary);
+    const accYtd = computeAccountingYtd(yearStr, rtdbSummary);
+    const invoices = appState.billing.invoices || [];
+    const paidInvs = invoices.filter((i) => i.status === "paid");
+    const unpaidInvs = invoices.filter((i) => i.status === "unpaid");
+    const overdueInvs = invoices.filter((i) => i.status === "overdue");
+    const sumAmt = (arr) => arr.reduce((s, i) => s + Number(i.amount || 0), 0);
+    const otherExpenses = (appState.billing.otherExpenses || []).filter((e) => e.month === activeMonth);
+
+    report.accounting = {
+      month: activeMonth,
+      feesEntered: accMonth.feesEntered,
+      revenueText: accMonth.feesEntered ? formatPhp(accMonth.revenue) : "Not set",
+      revenueNum: accMonth.feesEntered ? Number(accMonth.revenue) : null,
+      firebaseBillText: formatPhp(accMonth.firebaseBill),
+      hasManualFirebaseBill: accMonth.hasManualBill,
+      otherExpensesText: formatPhp(accMonth.otherExpMonth),
+      otherExpensesCount: otherExpenses.length,
+      netMonthText: accMonth.netEarnings !== null ? formatPhp(accMonth.netEarnings) : "Not set",
+      netMonthNum: accMonth.netEarnings !== null ? Number(accMonth.netEarnings) : null,
+      operatingNetText: accMonth.operatingNet !== null ? formatPhp(accMonth.operatingNet) : "Not set",
+      marginPct: accMonth.marginPct !== null ? Number(accMonth.marginPct.toFixed(1)) : null,
+      netYtdText: accYtd.netYtd !== null ? formatPhp(accYtd.netYtd) : "Not set",
+      invoices: {
+        total: invoices.length,
+        paidCount: paidInvs.length,
+        paidTotal: formatPhp(sumAmt(paidInvs)),
+        unpaidCount: unpaidInvs.length,
+        unpaidTotal: formatPhp(sumAmt(unpaidInvs)),
+        overdueCount: overdueInvs.length,
+        overdueTotal: formatPhp(sumAmt(overdueInvs)),
+        overdueList: overdueInvs.slice(0, 5).map((i) => `${i.clientName} ${i.month} (${formatPhp(i.amount)})`),
+        unpaidList: unpaidInvs.slice(0, 5).map((i) => `${i.clientName} ${i.month} (${formatPhp(i.amount)})`)
+      }
+    };
+  }
+
+  // Owner-Only Operations: Corridor Requests, Driver QR Coverage & Audit Log
+  if (role === "owner") {
+    const pendingReqs = getPendingClientRequests();
+    let assignedDriversCount = 0;
+    Object.values(appState.driverAccounts || {}).forEach((clientMap) => {
+      if (clientMap && typeof clientMap === "object") {
+        assignedDriversCount += Object.keys(clientMap).length;
+      }
+    });
+    const totalContracted = clients.reduce((sum, c) => sum + Number(c.unitsContracted || 0), 0);
+    const auditItems = (appState.auditLog || []).slice(0, 4).map((e) => ({
+      category: e.category || "System",
+      target: e.target || "",
+      change: e.change || "",
+      when: e.timestamp ? formatRelativeTime(e.timestamp) : ""
+    }));
+    const roleCount = Object.keys(appState.roles || {}).length + Object.keys(appState.roleInvites || {}).length;
+
+    report.ownerOps = {
+      pendingRequestsCount: pendingReqs.length,
+      pendingRequests: pendingReqs.slice(0, 5).map((r) => `${r.companyName || r.operatorName || r.name || "Operator"} (${r.corridor || ((r.routeFrom || "") + " -> " + (r.routeTo || ""))}, ${r.buses || r.units || "?"} buses)`),
+      assignedDriversCount,
+      contractedUnitsTotal: totalContracted,
+      unassignedBusSlots: Math.max(0, totalContracted - assignedDriversCount),
+      rbacConfiguredCount: roleCount,
+      recentAuditCount: (appState.auditLog || []).length,
+      recentAudit: auditItems
+    };
+  }
+
+  return report;
+};
 
 if (auth) {
   auth.onAuthStateChanged(async (user) => {

@@ -1,10 +1,3 @@
-// ==========================================================================
-// BusTracker SaaS Operations Console — RBAC, RTDB Quotas, Accounting & Telemetry
-// Exact 3 Roles: 'owner' | 'accounting' | 'sysadmin'
-// Single Anchor Client Seed: Miracles UV Express (Nothing invented)
-// ==========================================================================
-
-// 0. Firebase Configuration (Matches webtracker/firebase-config.js)
 const firebaseConfig = {
   apiKey: "AIzaSyCydvGjdz6CajAzzuwAbCK6zh6n5OgSGE0",
   authDomain: "bustracker-ade78.firebaseapp.com",
@@ -20,10 +13,9 @@ const RTDB_BUSES_REST = `${firebaseConfig.databaseURL}/buses.json`;
 const ALLOWED_ROLES = new Set(["owner", "accounting", "sysadmin"]);
 const STORAGE_FALLBACK_KEY = "bt_saas_console_state_v1";
 
-// Average telemetry packet footprint based on driver.js payload (~260B + RTDB JSON framing)
 const BYTES_PER_GPS_WRITE = 320;
 const ACTIVE_SERVICE_HOURS_PER_DAY = 14;
-const BYTES_PER_PASSENGER_POLL = 680; // Rest/listener sync average overhead
+const BYTES_PER_PASSENGER_POLL = 680;
 
 const DEFAULT_STATE = {
   clients: {
@@ -34,7 +26,7 @@ const DEFAULT_STATE = {
       plan: "Standard Fleet",
       status: "active",
       unitsContracted: 4,
-      monthlyFee: null, // Not added yet -> shows '— Not set'
+      monthlyFee: null,
       joinDate: "2026-11-01",
       churnDate: null,
       gpsIntervalSec: 15,
@@ -45,12 +37,12 @@ const DEFAULT_STATE = {
   },
   clientRequests: {},
   billing: {
-    firebaseBills: {},   // { "2026-11": { amount: Number, updatedAt, updatedBy } }
-    invoices: [],        // Empty until recorded
-    otherExpenses: []    // Empty until recorded
+    firebaseBills: {},
+    invoices: [],
+    otherExpenses: []
   },
   rtdbMetrics: {
-    plan: "spark",       // 'spark' | 'blaze'
+    plan: "spark",
     usdPhp: 58,
     connCap: 100,
     storedCapGb: 1,
@@ -65,7 +57,7 @@ const DEFAULT_STATE = {
       start: "05:00",
       end: "21:00"
     },
-    connectionSamples: [] // [{ t, count }]
+    connectionSamples: []
   },
   driverAccounts: {},
   roles: {},
@@ -73,14 +65,13 @@ const DEFAULT_STATE = {
   auditLog: []
 };
 
-// Runtime Auth & Live Data
 let auth = null;
 let rtdb = null;
 let currentUser = null;
 let actualUserRole = null;
 let ownerPreviewRole = null;
 let activeViewKey = "overview";
-let liveBuses = {}; // Real /buses data from Firebase RTDB
+let liveBuses = {};
 let isRtdbConnected = false;
 let liveMapInstance = null;
 let liveMapMarkers = [];
@@ -223,7 +214,6 @@ function saveDashQrContext(clientId, busId) {
 
 let appState = loadLocalFallbackState();
 
-// Auth Session Guard
 const signedInUserEl = document.getElementById("signed-in-user");
 const signOutBtn = document.getElementById("sign-out-btn");
 
@@ -254,9 +244,6 @@ if (signOutBtn) {
   });
 }
 
-// ==========================================================================
-// UTILITY HELPERS
-// ==========================================================================
 const renderHtmlCache = new WeakMap();
 
 function setHtmlIfChanged(el, nextHtml) {
@@ -387,9 +374,6 @@ function saveLocalFallbackState() {
   } catch (e) {}
 }
 
-// ==========================================================================
-// RBAC & PERSISTENCE (FIREBASE RTDB + AUDIT LOG)
-// ==========================================================================
 function getEffectiveRole() {
   if (actualUserRole === "owner") {
     return sanitizeRole(ownerPreviewRole) || "owner";
@@ -400,7 +384,6 @@ function getEffectiveRole() {
 async function resolveAuthenticatedRole(user) {
   if (!user) return null;
 
-  // 1. Check Firebase Custom Token Claim if present
   try {
     const tokenRes = await user.getIdTokenResult(true);
     const claimRole = sanitizeRole(tokenRes?.claims?.role);
@@ -409,7 +392,6 @@ async function resolveAuthenticatedRole(user) {
     }
   } catch (e) {}
 
-  // 2. Check RTDB /roles/{uid}, /roleInvites (verified emails only), or first-owner bootstrap
   if (rtdb) {
     try {
       const snap = await rtdb.ref(`roles/${user.uid}`).once("value");
@@ -428,12 +410,10 @@ async function resolveAuthenticatedRole(user) {
         }
       }
 
-      // First owner bootstrap ONLY succeeds when /roles root does not exist yet
       try {
         await rtdb.ref(`roles/${user.uid}`).set("owner");
         return "owner";
       } catch (bootstrapErr) {
-        // Expected rejection once /roles is already initialized
       }
     } catch (e) {}
   }
@@ -491,9 +471,6 @@ async function recordAuditEvent(category, target, changeSummary) {
   }
 }
 
-// ==========================================================================
-// NAVIGATION, SCROLL LINE & RBAC VIEW ENFORCEMENT
-// ==========================================================================
 const pageMeta = {
   overview: {
     crumb: "Overview",
@@ -563,7 +540,6 @@ function applyRbacToUI() {
     activeViewKey = allowedViews[0];
   }
 
-  // Filter sidebar tabs & mobile pills strictly
   document.querySelectorAll(".sidebar-btn, .mobile-role-pill").forEach((btn) => {
     const rolesAttr = (btn.dataset.roles || "").split(",").map((s) => s.trim());
     const allowed = rolesAttr.includes(role);
@@ -574,7 +550,6 @@ function applyRbacToUI() {
     }
   });
 
-  // Hide & deactivate restricted views cleanly
   document.querySelectorAll(".role-view").forEach((section) => {
     const rolesAttr = (section.dataset.roles || "").split(",").map((s) => s.trim());
     const allowed = rolesAttr.includes(role);
@@ -582,19 +557,16 @@ function applyRbacToUI() {
     section.classList.toggle("active", allowed && section.id === `view-${activeViewKey}`);
   });
 
-  // Role-gated write controls (e.g. Plan Calibration Modal for Owner + SysAdmin)
   document.querySelectorAll("[data-writable-roles]").forEach((el) => {
     const writers = (el.dataset.writableRoles || "").split(",").map((s) => s.trim());
     el.hidden = !writers.includes(role);
   });
 
-  // Owner preview control ONLY shown to real owner
   const previewWrap = document.getElementById("ownerPreviewWrap");
   if (previewWrap) {
     previewWrap.hidden = actualUserRole !== "owner";
   }
 
-  // Labels & Badges
   const roleDisplayMap = {
     owner: { name: "Owner", pill: "OWNER CONSOLE", desc: "Full access: Financial P&L, RTDB Telemetry & Audit Log." },
     accounting: { name: "Accounting", pill: "ACCOUNTING SCOPE", desc: "Financial views only: fees, Firebase bills, net earnings & invoices." },
@@ -608,7 +580,6 @@ function applyRbacToUI() {
   if (sbRole) sbRole.textContent = info.name;
   if (sbDesc) sbDesc.textContent = info.desc;
 
-  // Update Hero Metadata for current active view
   const meta = pageMeta[activeViewKey];
   if (meta) {
     const crumbEl = document.getElementById("page-role-crumb");
@@ -656,9 +627,6 @@ if (ownerPreviewSelect) {
   });
 }
 
-// ==========================================================================
-// DATA & ANALYTICS CALCULATIONS (REAL RTDB + CLIENT TELEMETRY + P&L)
-// ==========================================================================
 function getClientsArray() {
   return Object.values(appState.clients || {});
 }
@@ -881,14 +849,12 @@ function computeClientTelemetry(silentThresholdMin) {
     const totalUnitsKnown = Math.max(clientUnits.length, Number(client.unitsContracted || 0));
     const intervalSec = Math.max(1, Number(client.gpsIntervalSec || 5));
 
-    // Estimate active data based on online units (if 0 online right now, report both 0 active + fleet capacity impact)
     const activeCalcUnits = onlineUnits > 0 ? onlineUnits : (client.status === "active" ? Number(client.unitsContracted || clientUnits.length || 0) : 0);
     const writesPerDayPerUnit = Math.floor((ACTIVE_SERVICE_HOURS_PER_DAY * 3600) / intervalSec);
     const dailyBytes = activeCalcUnits * writesPerDayPerUnit * BYTES_PER_GPS_WRITE;
     const monthlyBytes = dailyBytes * 30;
     const monthlyWrites = activeCalcUnits * writesPerDayPerUnit * 30;
 
-    // Comparison against 15s and 30s intervals
     const writesAt15s = activeCalcUnits * Math.floor((ACTIVE_SERVICE_HOURS_PER_DAY * 3600) / 15) * 30 * BYTES_PER_GPS_WRITE;
     const writesAt30s = activeCalcUnits * Math.floor((ACTIVE_SERVICE_HOURS_PER_DAY * 3600) / 30) * 30 * BYTES_PER_GPS_WRITE;
     const savedVs15sBytes = Math.max(0, monthlyBytes - writesAt15s);
@@ -916,7 +882,6 @@ function computeRtdbUsageAndLimits() {
   const telemetry = computeClientTelemetry(thresholdMin);
   const units = getAllTrackedUnits(thresholdMin);
 
-  // Measure real JSON sizes per node
   const nodeSizes = [];
   Object.entries(liveBuses || {}).forEach(([k, val]) => {
     nodeSizes.push({ path: `/buses/${k}`, bytes: utf8ByteSize(val) });
@@ -936,7 +901,6 @@ function computeRtdbUsageAndLimits() {
     ? Number(cfg.consolePeakConn)
     : estLiveConn;
 
-  // Monthly uploads (writes) across clients scaled to elapsed days in month
   const now = new Date();
   const dayOfMonth = Math.max(1, now.getDate());
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -947,7 +911,6 @@ function computeRtdbUsageAndLimits() {
     ? Number(cfg.consoleUploadMb) * 1024 * 1024
     : Math.round(estFullMonthUploadBytes * monthProgressRatio);
 
-  // Period download bytes (REST /buses polling + console listeners OR console override)
   const estDailyDownloadBytes = units.length * (86400 / 10) * BYTES_PER_PASSENGER_POLL * 0.15;
   const currentPeriodDownloadBytes = cfg.consoleDownloadMb != null && cfg.consoleDownloadMb !== ""
     ? Number(cfg.consoleDownloadMb) * 1024 * 1024
@@ -967,12 +930,10 @@ function computeRtdbUsageAndLimits() {
     return `~${daysLeft}d left`;
   }
 
-  // Daily storage growth proxy (~0 unless historical records accumulate; overwrite mode stays flat)
   const storedDailyGrowth = 0;
   const downloadDailyRate = currentPeriodDownloadBytes / dayOfMonth;
   const uploadDailyRate = currentPeriodUploadBytes / dayOfMonth;
 
-  // Estimated Firebase Blaze Cost ($5/GB stored + $1/GB downloaded; Spark = $0)
   const storedGb = totalStoredBytes / (1024 * 1024 * 1024);
   const downloadGb = currentPeriodDownloadBytes / (1024 * 1024 * 1024);
   const estUsdCost = cfg.plan === "blaze" ? (storedGb * 5 + downloadGb * 1) : 0;
@@ -1092,7 +1053,6 @@ function computeActiveAlerts(rtdbSummary) {
   const alerts = [];
   const thresholdMin = Math.max(1, Number(appState.rtdbMetrics.silentThresholdMin || 15));
 
-  // 1. Firebase Limit Threshold Alerts (>=70% amber, >90% red)
   const checks = [
     { name: "Simultaneous Connections", pct: rtdbSummary.connPct },
     { name: "Stored RTDB Data", pct: rtdbSummary.storedPct },
@@ -1107,7 +1067,6 @@ function computeActiveAlerts(rtdbSummary) {
     }
   });
 
-  // 2. Silent GPS Units (> X min)
   rtdbSummary.units.forEach((u) => {
     if (u.isSilent) {
       alerts.push({
@@ -1119,7 +1078,6 @@ function computeActiveAlerts(rtdbSummary) {
     }
   });
 
-  // 3. Aggressive Interval Cost Warnings
   rtdbSummary.telemetry.forEach((t) => {
     if (t.intervalSec <= 5 && t.totalUnitsKnown > 0) {
       alerts.push({
@@ -1131,7 +1089,6 @@ function computeActiveAlerts(rtdbSummary) {
     }
   });
 
-  // 4. Overdue Invoices (Billing alerts)
   (appState.billing.invoices || []).forEach((inv) => {
     if (inv.status === "overdue") {
       alerts.push({
@@ -1146,9 +1103,6 @@ function computeActiveAlerts(rtdbSummary) {
   return alerts;
 }
 
-// ==========================================================================
-// RENDERING FUNCTIONS
-// ==========================================================================
 function renderSharedRtdbWidget(rtdbSummary) {
   const cfg = rtdbSummary.cfg;
   const isBlaze = cfg.plan === "blaze";
@@ -1286,14 +1240,12 @@ function renderSharedRtdbWidget(rtdbSummary) {
     rtdbSummary.projUploads
   );
 
-  // Hero Snapshot Values
   const onlineUnits = rtdbSummary.units.filter((u) => u.isOnlineNow).length;
   document.getElementById("snapTotalClients").textContent = String(getClientsArray().length);
   document.getElementById("snapUnitsOnline").textContent = `${onlineUnits} / ${rtdbSummary.units.length || 0}`;
   document.getElementById("snapStoredSize").textContent = formatBytes(rtdbSummary.totalStoredBytes);
   document.getElementById("totalMeasuredBytesLabel").textContent = formatBytes(rtdbSummary.totalStoredBytes);
 
-  // Top-5 Largest Nodes
   const maxBytes = Math.max(1, ...(rtdbSummary.top5Nodes.map((n) => n.bytes)));
   const topNodesEl = document.getElementById("topNodesList");
   if (topNodesEl) {
@@ -1405,6 +1357,10 @@ function renderClientRequestsTable() {
     const wEnd = req.workEnd || defaultWh.end || "21:00";
     const isLiveNow = isTimeRangeActiveNow(wStart, wEnd);
     const email = req.contact || "\u2014";
+    const phone = req.phone || "";
+    const contactHtml = phone
+      ? `<div class="req-contact-stack"><span class="req-contact-email">${escHtml(email)}</span><span class="req-contact-phone">${escHtml(phone)}</span></div>`
+      : `<div class="req-contact-stack"><span class="req-contact-email">${escHtml(email)}</span></div>`;
     const dateStr = req.timestamp ? String(req.timestamp).slice(0, 10) : "\u2014";
     const tempClient = {
       id: req.id,
@@ -1419,7 +1375,7 @@ function renderClientRequestsTable() {
         <td>
           <span class="mono-col">${escHtml(wStart)} &ndash; ${escHtml(wEnd)}</span>
         </td>
-        <td>${escHtml(email)}</td>
+        <td>${contactHtml}</td>
         <td>${escHtml(dateStr)}</td>
         <td class="act-col req-actions-cell">
           <button class="btn-accept" type="button" data-accept-request="${escHtml(req.id)}">Accept</button>
@@ -1460,7 +1416,6 @@ function renderOwnerOverview(rtdbSummary, activeMonthKey) {
   renderClientRequestsTable();
   renderDashboardDriverQrSection();
 
-  // Client List Table (diffed via setHtmlIfChanged to stop Edit button DOM flicker)
   const tbody = document.getElementById("ownerClientTableBody");
   if (tbody) {
     const defaultWh = getWorkingHoursSchedule();
@@ -1507,7 +1462,6 @@ function renderOwnerOverview(rtdbSummary, activeMonthKey) {
     }
   }
 
-  // Active Alerts Feed
   document.getElementById("alertsCountPill").textContent = `${alerts.length} Alert${alerts.length === 1 ? "" : "s"}`;
   const feedEl = document.getElementById("ownerAlertsFeed");
   if (feedEl) {
@@ -1666,13 +1620,13 @@ function renderAccountingView(rtdbSummary, activeMonthKey) {
   document.getElementById("accOperatingNetVal").textContent = monthSnap.operatingNet != null ? formatPhp(monthSnap.operatingNet) : "\u2014";
   document.getElementById("accBillStatusPill").textContent = monthSnap.hasManualBill ? `Manual: ${formatPhp(monthSnap.firebaseBill)}` : "Usage Estimate";
   document.getElementById("accChartYearSubtitle").textContent = `${yearStr} month-by-month revenue, Firebase cost & net earnings`;
+  renderFirebaseBillControls(activeMonthKey);
 
   document.getElementById("accCntActive").textContent = String(counts.active);
   document.getElementById("accCntTrial").textContent = String(counts.trial);
   document.getElementById("accCntNew").textContent = String(counts.newThisMonth);
   document.getElementById("accCntChurned").textContent = String(counts.churnedThisMonth);
 
-  // Client Cost Allocation & Margin Table
   const totalMonthlyBytes = Math.max(0, rtdbSummary.telemetry.reduce((s, t) => s + t.monthlyBytes, 0));
   const accClientBody = document.getElementById("accClientTableBody");
   if (accClientBody) {
@@ -1707,7 +1661,6 @@ function renderAccountingView(rtdbSummary, activeMonthKey) {
 
   renderMonthlyFinancialSvg(ytdSnap);
 
-  // Invoices Ledger
   const invoices = appState.billing.invoices || [];
   let sumPaid = 0, sumUnpaid = 0, sumOverdue = 0;
   invoices.forEach((inv) => {
@@ -1740,7 +1693,6 @@ function renderAccountingView(rtdbSummary, activeMonthKey) {
     setHtmlIfChanged(invBody, invHtml);
   }
 
-  // Other Expenses Table
   const expenses = appState.billing.otherExpenses || [];
   const totalOtherAll = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
   document.getElementById("otherExpensesTotalLine").textContent = expenses.length > 0
@@ -1786,7 +1738,6 @@ function renderSystemAdminView(rtdbSummary) {
     ? `${aggressiveClients.length} client on high-frequency interval`
     : "Intervals balanced";
 
-  // Client Telemetry & Cost Impact Table
   const sysClientBody = document.getElementById("sysClientTableBody");
   if (sysClientBody) {
     const sysRowsHtml = rtdbSummary.telemetry.map((t) => {
@@ -1820,7 +1771,6 @@ function renderSystemAdminView(rtdbSummary) {
     setHtmlIfChanged(sysClientBody, sysRowsHtml);
   }
 
-  // Global Data Transmitted Architectural Bullet Chart
   const bwChart = document.getElementById("sysBandwidthChartContainer");
   if (bwChart) {
     const maxB = Math.max(1024, ...rtdbSummary.telemetry.map((t) => t.monthlyBytes));
@@ -1840,7 +1790,6 @@ function renderSystemAdminView(rtdbSummary) {
     setHtmlIfChanged(bwChart, `<svg viewBox="0 0 ${W} ${Math.max(150, 34 + rtdbSummary.telemetry.length * 58)}">${rows}</svg>`);
   }
 
-  // Active Connections Over Time SVG Oscillograph
   const connChart = document.getElementById("sysConnectionsChartContainer");
   const samples = appState.rtdbMetrics.connectionSamples || [];
   if (connChart) {
@@ -1891,7 +1840,6 @@ function renderSystemAdminView(rtdbSummary) {
     setHtmlIfChanged(connChart, connHtml);
   }
 
-  // Tracked Units Roster Table (Last Seen + Silent Flag)
   const unitsBody = document.getElementById("sysUnitsTableBody");
   if (unitsBody) {
     const unitsHtml = rtdbSummary.units.length === 0
@@ -1918,7 +1866,6 @@ function renderSystemAdminView(rtdbSummary) {
     setHtmlIfChanged(unitsBody, unitsHtml);
   }
 
-  // Map Client Filter Dropdown + Alerts Box
   const mapFilter = document.getElementById("sysMapClientFilter");
   if (mapFilter) {
     const prevVal = mapFilter.value || "all";
@@ -1975,7 +1922,6 @@ function renderAuditView() {
     setHtmlIfChanged(tbody, auditHtml);
   }
 
-  // RBAC Directory Table
   const dirBody = document.getElementById("rbacDirectoryBody");
   if (dirBody) {
     const rows = [];
@@ -2009,7 +1955,6 @@ function renderAll() {
     clientMetaEl.textContent = `${totalClients} Client${totalClients === 1 ? "" : "s"} · RTDB Live`;
   }
 
-  // Populate invoice client dropdown cleanly without resetting open menus
   const invClientSel = document.getElementById("invClientSelect");
   if (invClientSel) {
     const prev = invClientSel.value;
@@ -2035,9 +1980,6 @@ function renderAll() {
   }
 }
 
-// ==========================================================================
-// SYSTEM ADMIN LIVE OPENFREEMAP (Filterable by Client)
-// ==========================================================================
 function ensureSysadminMap() {
   const container = document.getElementById("sysadminLiveMap");
   if (!container) return;
@@ -2248,9 +2190,6 @@ document.getElementById("btnSysMapFit")?.addEventListener("click", () => {
   focusSysadminMapCoords(coords);
 });
 
-// ==========================================================================
-// INTERACTIVE MODALS, FORMS, EXPORTS & REAL-TIME LISTENERS
-// ==========================================================================
 function openModalEl(id) {
   const m = document.getElementById(id);
   if (!m) return;
@@ -2264,7 +2203,6 @@ function closeModalEl(id) {
   m.setAttribute("aria-hidden", "true");
 }
 
-// Client Modal (Add / Edit)
 function syncClientModalCutoffBadge() {
   const wStartInput = document.getElementById("clientWorkStartInput");
   const wEndInput = document.getElementById("clientWorkEndInput");
@@ -2300,7 +2238,6 @@ function openClientModal(clientId) {
   if (wEndInput) wEndInput.value = c ? (c.workEnd || defaultWh.end || "21:00") : (defaultWh.end || "21:00");
   syncClientModalCutoffBadge();
 
-  // Lock non-billing fields when Accounting opens "Set Fee"
   const onlyBilling = role === "accounting";
   document.getElementById("clientNameInput").disabled = onlyBilling;
   if (fromEl) fromEl.disabled = onlyBilling;
@@ -2428,73 +2365,273 @@ async function deleteClientById(clientId) {
 document.getElementById("clientWorkStartInput")?.addEventListener("input", syncClientModalCutoffBadge);
 document.getElementById("clientWorkEndInput")?.addEventListener("input", syncClientModalCutoffBadge);
 
-async function resolveClientRequest(reqId, decision) {
+const resolvingRequestIds = new Set();
+
+function showClientRequestStatus(text, isWarn) {
+  const el = document.getElementById("clientRequestsStatus");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("is-warn", Boolean(isWarn));
+  el.hidden = !text;
+}
+
+async function resolveClientRequest(reqId, decision, triggerBtn) {
+  if (resolvingRequestIds.has(reqId)) return;
   const requests = getPendingClientRequests();
   const req = requests.find((r) => r.id === reqId);
   if (!req) return;
 
-  if (decision === "accept") {
-    const newId = slugifyId(req.company || `client-${Date.now()}`);
-    const defaultWh = getWorkingHoursSchedule();
-    const ep = splitCorridorEndpoints(req.route, req.routeFrom, req.routeTo);
-    const wStart = req.workStart || defaultWh.start || "05:00";
-    const wEnd = req.workEnd || defaultWh.end || "21:00";
-    const newClient = {
-      id: newId,
-      name: req.company || "New Transit Operator",
-      routeFrom: ep.from,
-      routeTo: ep.to,
-      corridor: ep.combined,
-      plan: "Standard Fleet",
-      status: "active",
-      unitsContracted: Math.max(1, Number(req.fleetCount || 4)),
-      monthlyFee: null,
-      joinDate: new Date().toISOString().slice(0, 10),
-      churnDate: null,
-      gpsIntervalSec: 15,
-      workStart: wStart,
-      workEnd: wEnd,
-      contactEmail: req.contact || "",
-      logoUrl: normalizeClientLogoUrl(req.logoDataUrl) || null
-    };
-    appState.clients[newId] = newClient;
-    await persistNode(`clients/${newId}`, newClient);
-    await persistNode(`trackingSchedule/byClient/${newId}`, {
-      enabled: appState.rtdbMetrics.workingHours?.enabled !== false,
-      start: wStart,
-      end: wEnd,
-      updatedAt: Date.now()
-    });
-    dashSelectedClientId = newId;
-    dashSelectedQrBusId = resolveScopedBusId(newId, "bus_01");
-    dashQrInputsDirty = false;
-    dashQrSyncedContextKey = "";
-    saveDashQrContext(dashSelectedClientId, dashSelectedQrBusId);
-    await recordAuditEvent("Clients", newClient.name, `Accepted corridor request (${newClient.unitsContracted} buses · ${newClient.corridor} · Hours ${wStart}–${wEnd})`);
-  } else {
-    await recordAuditEvent("Clients", req.company || reqId, `Declined corridor request (${req.route || "—"})`);
+  resolvingRequestIds.add(reqId);
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = decision === "accept" ? "Accepting…" : "Declining…";
   }
 
-  // Remove from appState.clientRequests & Firebase RTDB /clientRequests
-  if (appState.clientRequests && appState.clientRequests[reqId]) {
-    delete appState.clientRequests[reqId];
-  }
-  await persistNode(`clientRequests/${reqId}`, null);
-
-  // Also remove / mark in localStorage busTrackerClientInquiries
   try {
-    const localList = JSON.parse(localStorage.getItem("busTrackerClientInquiries") || "[]");
-    if (Array.isArray(localList)) {
-      const filtered = localList.filter((item, idx) => {
-        const itemId = item.id || `local_${item.timestamp || idx}`;
-        return itemId !== reqId && !(item.company === req.company && item.timestamp === req.timestamp);
+    if (decision === "accept") {
+      const newId = slugifyId(req.company || `client-${Date.now()}`);
+      const defaultWh = getWorkingHoursSchedule();
+      const ep = splitCorridorEndpoints(req.route, req.routeFrom, req.routeTo);
+      const wStart = req.workStart || defaultWh.start || "05:00";
+      const wEnd = req.workEnd || defaultWh.end || "21:00";
+      const newClient = {
+        id: newId,
+        name: req.company || "New Transit Operator",
+        routeFrom: ep.from,
+        routeTo: ep.to,
+        corridor: ep.combined,
+        plan: "Standard Fleet",
+        status: "active",
+        unitsContracted: Math.max(1, Number(req.fleetCount || 4)),
+        monthlyFee: null,
+        joinDate: new Date().toISOString().slice(0, 10),
+        churnDate: null,
+        gpsIntervalSec: 15,
+        workStart: wStart,
+        workEnd: wEnd,
+        contactEmail: req.contact || "",
+        contactPhone: req.phone || "",
+        logoUrl: normalizeClientLogoUrl(req.logoDataUrl) || null
+      };
+      appState.clients[newId] = newClient;
+      await persistNode(`clients/${newId}`, newClient);
+      await persistNode(`trackingSchedule/byClient/${newId}`, {
+        enabled: appState.rtdbMetrics.workingHours?.enabled !== false,
+        start: wStart,
+        end: wEnd,
+        updatedAt: Date.now()
       });
-      localStorage.setItem("busTrackerClientInquiries", JSON.stringify(filtered));
+      dashSelectedClientId = newId;
+      dashSelectedQrBusId = resolveScopedBusId(newId, "bus_01");
+      dashQrInputsDirty = false;
+      dashQrSyncedContextKey = "";
+      saveDashQrContext(dashSelectedClientId, dashSelectedQrBusId);
+      await recordAuditEvent("Clients", newClient.name, `Accepted corridor request (${newClient.unitsContracted} buses · ${newClient.corridor} · Hours ${wStart}–${wEnd}${req.phone ? ` · ${req.phone}` : ""})`);
+    } else {
+      await recordAuditEvent("Clients", req.company || reqId, `Declined corridor request (${req.route || "—"}${req.phone ? ` · ${req.phone}` : ""})`);
     }
-  } catch (e) {}
 
-  renderAll();
+    let emailRes = { ok: false, reason: "not_configured" };
+    if (window.btEmailBridge && typeof window.btEmailBridge.send === "function") {
+      emailRes = await window.btEmailBridge.send(decision === "accept" ? "accepted" : "declined", req);
+    }
+
+    if (appState.clientRequests && appState.clientRequests[reqId]) {
+      delete appState.clientRequests[reqId];
+    }
+    await persistNode(`clientRequests/${reqId}`, null);
+
+    try {
+      const localList = JSON.parse(localStorage.getItem("busTrackerClientInquiries") || "[]");
+      if (Array.isArray(localList)) {
+        const filtered = localList.filter((item, idx) => {
+          const itemId = item.id || `local_${item.timestamp || idx}`;
+          return itemId !== reqId && !(item.company === req.company && item.timestamp === req.timestamp);
+        });
+        localStorage.setItem("busTrackerClientInquiries", JSON.stringify(filtered));
+      }
+      const lastAvail = JSON.parse(localStorage.getItem("bt_last_avail_request_v1") || "null");
+      if (lastAvail && (lastAvail.id === reqId || (lastAvail.company === req.company && lastAvail.timestamp === req.timestamp))) {
+        localStorage.removeItem("bt_last_avail_request_v1");
+      }
+    } catch (e) {}
+
+    const verb = decision === "accept" ? "Confirmed" : "Declined";
+    if (emailRes && emailRes.ok) {
+      showClientRequestStatus(`${verb} ${req.company || "request"} — Email sent to ${req.contact || "operator"} ("${verb}, we'll get back to you shortly").`, false);
+    } else if (emailRes && emailRes.reason === "not_configured") {
+      showClientRequestStatus(`${verb} ${req.company || "request"} — Click "Email Script" above to paste your Google Apps Script URL for auto-emails.`, true);
+    } else {
+      showClientRequestStatus(`${verb} ${req.company || "request"} — Request updated, but email delivery failed (${emailRes?.message || "check script"}).`, true);
+    }
+
+    renderAll();
+  } finally {
+    resolvingRequestIds.delete(reqId);
+  }
 }
+
+(function initEmailScriptSettings() {
+  const toggleBtn = document.getElementById("btnToggleEmailScriptBar");
+  const bar = document.getElementById("emailScriptConfigBar");
+  const statusEl = document.getElementById("emailScriptSaveStatus");
+  const dot = document.getElementById("emailScriptStatusDot");
+  const btnLabel = document.getElementById("emailScriptBtnLabel");
+  const deployIdEl = document.getElementById("emailScriptDeployId");
+  const lockedUrlEl = document.getElementById("emailScriptLockedUrl");
+
+  const healthDot = document.getElementById("emailHealthDot");
+  const healthBadge = document.getElementById("emailHealthBadge");
+  const healthMeta = document.getElementById("emailHealthMeta");
+  const pingBtn = document.getElementById("btnPingEmailScript");
+  const openTestBtn = document.getElementById("btnOpenTestEmail");
+  const testToInput = document.getElementById("emailScriptTestToInput");
+  const sendTestBtn = document.getElementById("btnSendTestEmail");
+
+  if (!toggleBtn || !bar) return;
+
+  function shortDeployId(id) {
+    if (!id) return "—";
+    if (id.length <= 16) return id;
+    return `${id.slice(0, 8)}…${id.slice(-6)}`;
+  }
+
+  function applyDotState(el, mode) {
+    if (!el) return;
+    el.classList.remove("is-connected", "is-error", "is-checking");
+    if (mode === "online") el.classList.add("is-connected");
+    else if (mode === "offline") el.classList.add("is-error");
+    else el.classList.add("is-checking");
+  }
+
+  function paintChecking(msg) {
+    applyDotState(dot, "checking");
+    applyDotState(healthDot, "checking");
+    if (btnLabel) btnLabel.textContent = "Checking Script…";
+    if (healthBadge) {
+      healthBadge.textContent = "Checking…";
+      healthBadge.className = "email-health-badge is-checking";
+    }
+    if (healthMeta) healthMeta.textContent = msg || "Pinging script.google.com…";
+  }
+
+  function paintHealthResult(res) {
+    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (deployIdEl) deployIdEl.textContent = shortDeployId(res && res.deploymentId);
+    if (lockedUrlEl && res && res.url) lockedUrlEl.textContent = res.url;
+
+    if (res && res.ok) {
+      applyDotState(dot, "online");
+      applyDotState(healthDot, "online");
+      if (btnLabel) btnLabel.textContent = `Email Online · ${res.latencyMs}ms`;
+      if (healthBadge) {
+        healthBadge.textContent = "Online";
+        healthBadge.className = "email-health-badge is-online";
+      }
+      if (healthMeta) {
+        healthMeta.textContent = `${res.latencyMs}ms · Locked ID ${shortDeployId(res.deploymentId)} · Checked ${timeStr}`;
+      }
+    } else {
+      applyDotState(dot, "offline");
+      applyDotState(healthDot, "offline");
+      if (btnLabel) btnLabel.textContent = "Email Script Error";
+      if (healthBadge) {
+        healthBadge.textContent = "Offline";
+        healthBadge.className = "email-health-badge is-offline";
+      }
+      if (healthMeta) {
+        healthMeta.textContent = `${(res && res.error) || "Unable to reach script.google.com"} · ${timeStr}`;
+      }
+    }
+  }
+
+  async function runLiveHealthCheck() {
+    if (!window.btEmailBridge || typeof window.btEmailBridge.checkHealth !== "function") return null;
+    if (pingBtn) {
+      pingBtn.disabled = true;
+      pingBtn.textContent = "Pinging…";
+    }
+    paintChecking("Pinging script.google.com…");
+    try {
+      const res = await window.btEmailBridge.checkHealth();
+      paintHealthResult(res);
+      return res;
+    } finally {
+      if (pingBtn) {
+        pingBtn.disabled = false;
+        pingBtn.textContent = "Ping Test";
+      }
+    }
+  }
+
+  function openTestDrawer() {
+    bar.hidden = false;
+    toggleBtn.setAttribute("aria-expanded", "true");
+    if (testToInput && !testToInput.value && currentUser && currentUser.email) {
+      testToInput.value = currentUser.email;
+    }
+    if (testToInput) testToInput.focus();
+  }
+
+  toggleBtn.addEventListener("click", () => {
+    if (bar.hidden) {
+      openTestDrawer();
+    } else {
+      bar.hidden = true;
+      toggleBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  if (openTestBtn) {
+    openTestBtn.addEventListener("click", openTestDrawer);
+  }
+
+  if (pingBtn) {
+    pingBtn.addEventListener("click", runLiveHealthCheck);
+  }
+
+  if (sendTestBtn && testToInput) {
+    sendTestBtn.addEventListener("click", async () => {
+      const target = (testToInput.value || "").trim() || (currentUser && currentUser.email) || "";
+      if (!target || !target.includes("@")) {
+        if (statusEl) {
+          statusEl.textContent = "Enter a valid email address to receive the test email.";
+          statusEl.style.color = "var(--route-red)";
+        }
+        testToInput.focus();
+        return;
+      }
+      testToInput.value = target;
+      sendTestBtn.disabled = true;
+      const prevTxt = sendTestBtn.textContent;
+      sendTestBtn.textContent = "Sending Test…";
+      try {
+        const res = await window.btEmailBridge.sendTest(target);
+        if (res && res.ok) {
+          if (statusEl) {
+            statusEl.textContent = `Test email sent to ${target}${res.latencyMs ? ` (${res.latencyMs}ms)` : ""}! Check your inbox/spam folder.`;
+            statusEl.style.color = "var(--route-green)";
+          }
+          showClientRequestStatus(`Google Apps Script test email delivered to ${target}.`, false);
+        } else {
+          if (statusEl) {
+            statusEl.textContent = `Test email failed: ${(res && res.message) || "Check Apps Script permissions."}`;
+            statusEl.style.color = "var(--route-red)";
+          }
+        }
+      } finally {
+        sendTestBtn.disabled = false;
+        sendTestBtn.textContent = prevTxt;
+      }
+    });
+  }
+
+  if (window.btEmailBridge) {
+    if (deployIdEl) deployIdEl.textContent = shortDeployId(window.btEmailBridge.extractDeploymentId());
+    if (lockedUrlEl) lockedUrlEl.textContent = window.btEmailBridge.defaultUrl;
+    runLiveHealthCheck();
+  }
+})();
 
 async function saveWorkingHoursSchedule(sourcePrefix) {
   const isSys = sourcePrefix === "sys";
@@ -2584,10 +2721,10 @@ document.addEventListener("click", (e) => {
   if (deleteClientBtn) deleteClientById(deleteClientBtn.dataset.deleteClient);
 
   const acceptBtn = e.target.closest("[data-accept-request]");
-  if (acceptBtn) resolveClientRequest(acceptBtn.dataset.acceptRequest, "accept");
+  if (acceptBtn) resolveClientRequest(acceptBtn.dataset.acceptRequest, "accept", acceptBtn);
 
   const declineBtn = e.target.closest("[data-decline-request]");
-  if (declineBtn) resolveClientRequest(declineBtn.dataset.declineRequest, "decline");
+  if (declineBtn) resolveClientRequest(declineBtn.dataset.declineRequest, "decline", declineBtn);
 
   const cycleInvBtn = e.target.closest("[data-cycle-invoice]");
   if (cycleInvBtn) {
@@ -2609,6 +2746,12 @@ document.addEventListener("click", (e) => {
     persistNode("billing/otherExpenses", appState.billing.otherExpenses);
     if (removed) recordAuditEvent("Fees & Billing", removed.category, `Removed expense ${removed.description} (${formatPhp(removed.amount)})`);
     renderAll();
+  }
+
+  const delFbBillBtn = e.target.closest("[data-del-fb-bill]");
+  if (delFbBillBtn) {
+    const monthKey = delFbBillBtn.dataset.delFbBill;
+    if (monthKey) deleteFirebaseBill(monthKey);
   }
 });
 
@@ -2657,7 +2800,6 @@ document.getElementById("clientForm")?.addEventListener("submit", async (e) => {
     await persistNode(`clients/${id}`, updated);
   }
 
-  // Sync per-client schedule to /trackingSchedule/byClient/{id} (and root anchor for Miracles or first client)
   const perClientSched = {
     enabled: appState.rtdbMetrics.workingHours?.enabled !== false,
     start: wStart,
@@ -2698,7 +2840,6 @@ document.getElementById("clientForm")?.addEventListener("submit", async (e) => {
   renderAll();
 });
 
-// Plan Limits & Console Usage Calibration Modal
 document.getElementById("btnOpenPlanModal")?.addEventListener("click", () => {
   const c = appState.rtdbMetrics;
   document.getElementById("cfgPlanSelect").value = c.plan || "spark";
@@ -2771,19 +2912,109 @@ document.getElementById("planConfigForm")?.addEventListener("submit", async (e) 
   renderAll();
 });
 
-// Accounting Forms & Filters
 const curMonth = getCurrentMonthKey();
 ["accountingMonthFilter", "fbBillMonth", "invMonthInput", "expMonthInput"].forEach((id) => {
   const el = document.getElementById(id);
   if (el && !el.value) el.value = curMonth;
 });
 
-document.getElementById("accountingMonthFilter")?.addEventListener("change", () => renderAll());
+function renderFirebaseBillControls(activeMonthKey) {
+  const billsMap = (appState.billing && appState.billing.firebaseBills) || {};
+  const entries = Object.entries(billsMap)
+    .filter(([, obj]) => obj && obj.amount !== null && obj.amount !== "" && !Number.isNaN(Number(obj.amount)))
+    .sort(([a], [b]) => b.localeCompare(a));
+
+  const fbMonthEl = document.getElementById("fbBillMonth");
+  const delFormBtn = document.getElementById("btnDeleteFbBill");
+  const formMonth = (fbMonthEl && fbMonthEl.value) || activeMonthKey || getCurrentMonthKey();
+  const hasSelectedManual = Boolean(
+    billsMap[formMonth] &&
+    billsMap[formMonth].amount !== null &&
+    billsMap[formMonth].amount !== "" &&
+    !Number.isNaN(Number(billsMap[formMonth].amount))
+  );
+
+  if (delFormBtn) {
+    delFormBtn.hidden = !hasSelectedManual;
+  }
+
+  const wrapEl = document.getElementById("fbSavedBillsWrap");
+  const listEl = document.getElementById("fbSavedBillsList");
+  if (!wrapEl || !listEl) return;
+
+  if (entries.length === 0) {
+    wrapEl.hidden = true;
+    setHtmlIfChanged(listEl, "");
+    return;
+  }
+
+  wrapEl.hidden = false;
+  const rowsHtml = entries.map(([mKey, obj]) => `
+    <div class="saved-bill-row">
+      <span class="saved-bill-meta">
+        <span class="saved-bill-month">${escHtml(mKey)}</span>
+        <strong class="saved-bill-amount">${formatPhp(Number(obj.amount))}</strong>
+      </span>
+      <button type="button" class="btn-mini btn-mini-danger" data-del-fb-bill="${escHtml(mKey)}">Delete</button>
+    </div>
+  `).join("");
+  setHtmlIfChanged(listEl, rowsHtml);
+}
+
+async function deleteFirebaseBill(monthKey) {
+  const key = String(monthKey || "").trim();
+  if (!key) return;
+  const existing = appState.billing && appState.billing.firebaseBills && appState.billing.firebaseBills[key];
+  if (existing == null) return;
+
+  const prevAmount = typeof existing === "object" ? Number(existing.amount || 0) : Number(existing || 0);
+  delete appState.billing.firebaseBills[key];
+
+  await persistNode(`billing/firebaseBills/${key}`, null);
+  await recordAuditEvent("Fees & Billing", `Firebase Bill (${key})`, `Deleted manual bill (${formatPhp(prevAmount)}) -> Usage estimate`);
+
+  const fbMonthEl = document.getElementById("fbBillMonth");
+  const fbAmtEl = document.getElementById("fbBillAmount");
+  if (fbMonthEl && fbMonthEl.value === key && fbAmtEl) {
+    fbAmtEl.value = "";
+  }
+
+  const status = document.getElementById("fbBillFormStatus");
+  if (status) status.textContent = `Deleted bill for ${key}. Reverted to usage estimate.`;
+  renderAll();
+}
+
+document.getElementById("accountingMonthFilter")?.addEventListener("change", (e) => {
+  const selectedMonth = e.target.value || curMonth;
+  const fbMonthEl = document.getElementById("fbBillMonth");
+  const fbAmtEl = document.getElementById("fbBillAmount");
+  if (fbMonthEl) fbMonthEl.value = selectedMonth;
+  if (fbAmtEl) {
+    const saved = appState.billing.firebaseBills[selectedMonth];
+    fbAmtEl.value = saved && saved.amount != null ? String(saved.amount) : "";
+  }
+  renderAll();
+});
+
+document.getElementById("fbBillMonth")?.addEventListener("change", (e) => {
+  const selectedMonth = e.target.value || curMonth;
+  const fbAmtEl = document.getElementById("fbBillAmount");
+  if (fbAmtEl) {
+    const saved = appState.billing.firebaseBills[selectedMonth];
+    fbAmtEl.value = saved && saved.amount != null ? String(saved.amount) : "";
+  }
+  renderFirebaseBillControls(selectedMonth);
+});
+
+document.getElementById("btnDeleteFbBill")?.addEventListener("click", () => {
+  const month = document.getElementById("fbBillMonth")?.value || document.getElementById("accountingMonthFilter")?.value || curMonth;
+  deleteFirebaseBill(month);
+});
 
 document.getElementById("firebaseBillForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const month = document.getElementById("fbBillMonth").value || curMonth;
-  const amount = Number(document.getElementById("fbBillAmount").value || 0);
+  const amount = Math.max(0, Number(document.getElementById("fbBillAmount").value || 0));
   const prev = appState.billing.firebaseBills[month]?.amount;
 
   appState.billing.firebaseBills[month] = {
@@ -2861,7 +3092,6 @@ document.getElementById("expenseCreateForm")?.addEventListener("submit", async (
   renderAll();
 });
 
-// Export CSV & PDF
 document.getElementById("btnExportCsv")?.addEventListener("click", () => {
   const activeMonth = document.getElementById("accountingMonthFilter")?.value || curMonth;
   const rtdbSummary = computeRtdbUsageAndLimits();
@@ -2900,7 +3130,6 @@ document.getElementById("btnExportPdf")?.addEventListener("click", () => {
   window.print();
 });
 
-// System Admin Controls
 document.getElementById("silentThresholdInput")?.addEventListener("change", async (e) => {
   const prev = appState.rtdbMetrics.silentThresholdMin || 15;
   const next = Math.max(1, Number(e.target.value || 15));
@@ -2963,7 +3192,6 @@ document.addEventListener("change", async (e) => {
 
 document.getElementById("btnRefreshSysTelemetry")?.addEventListener("click", () => pollBusesRestFallback());
 
-// Audit Log Expand/Minimize Toggle, Category Filter & RBAC Assignment Form
 document.getElementById("btnToggleAuditLog")?.addEventListener("click", () => {
   const body = document.getElementById("auditTrailBody");
   const btn = document.getElementById("btnToggleAuditLog");
@@ -2995,7 +3223,6 @@ document.getElementById("roleAssignForm")?.addEventListener("submit", async (e) 
   renderAll();
 });
 
-// Close modals on Escape / backdrop
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   closeModalEl("clientModal");
@@ -3004,9 +3231,6 @@ document.addEventListener("keydown", (e) => {
   setSidebarOpen(false);
 });
 
-// ==========================================================================
-// DRIVER APP QR GENERATOR & PER-BUS DRIVER ASSIGNMENT (DASHBOARD)
-// ==========================================================================
 const ANCHOR_CLIENT_ID = "miracles-uv-express";
 const DASH_BUS_PLATES = {
   bus_01: "NBD-4821",
@@ -3283,7 +3507,6 @@ async function deleteOldDriverAuthUserIfPossible(provAuth, oldEmail, candidatePa
       }
     }
   } catch (e) {
-    // Non-fatal fallback: /driverDirectory/{oldUid} removal already blocks old login
   } finally {
     await provAuth.signOut().catch(() => {});
   }
@@ -3390,7 +3613,6 @@ async function saveDashDriverAccountAndSync(clientId, busId, driverName, usernam
             } catch (updErr) {}
           }
 
-          // Previous PIN wasn't in browser vault: provision a fresh rotated auth identity and revoke old UID in /driverDirectory
           if (!passwordUpdated) {
             const rotSuffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
             actualAuthEmail = `${cleanUserKey}.r${rotSuffix}@drivers.bustracker.app`;
@@ -3434,7 +3656,6 @@ async function saveDashDriverAccountAndSync(clientId, busId, driverName, usernam
     }
   }
 
-  // If PIN rotation created a new UID for the same username, revoke the previous UID immediately
   if (previousSameUserUid && previousSameUserUid !== driverUid) {
     await persistNodeStrict(`driverDirectory/${previousSameUserUid}`, null);
     await deleteOldDriverAuthUserIfPossible(provAuth, previousSameUserEmail, [
@@ -3975,9 +4196,6 @@ document.querySelectorAll(".modal-backdrop").forEach((bd) => {
   });
 });
 
-// ==========================================================================
-// FIREBASE LIVE BOOT & RTDB WEBSOCKET SYNC
-// ==========================================================================
 async function pollBusesRestFallback() {
   if (!isAnyTrackingScheduleOpen()) {
     liveBuses = {};
@@ -4067,7 +4285,6 @@ function attachRtdbListeners() {
     renderAll();
   });
 
-  // Live tracked GPS buses (paused outside working hours for data privacy)
   rtdb.ref("buses").on("value", (snap) => {
     if (!isAnyTrackingScheduleOpen()) {
       liveBuses = {};
@@ -4084,14 +4301,12 @@ function attachRtdbListeners() {
     notifyDashboardReadyIfComplete("buses", expectedCount);
   });
 
-  // Incoming corridor requests from home.html ("Avail BusTracker for your corridor")
   rtdb.ref("clientRequests").on("value", (snap) => {
     appState.clientRequests = snap.val() || {};
     renderAll();
     notifyDashboardReadyIfComplete("clientRequests", expectedCount);
   });
 
-  // Multi-Client Driver Accounts Directory (Non-secret metadata; Auth lives in Firebase Auth + /driverDirectory)
   rtdb.ref("driverAccounts").on("value", (snap) => {
     const val = snap.val();
     appState.driverAccounts = (val && typeof val === "object") ? val : {};
@@ -4112,7 +4327,6 @@ function attachRtdbListeners() {
     notifyDashboardReadyIfComplete("driverAccounts", expectedCount);
   });
 
-  // Public tracking schedule mirror for working hours privacy
   rtdb.ref("trackingSchedule").on("value", (snap) => {
     const val = snap.val();
     if (val && typeof val === "object") {
@@ -4136,7 +4350,6 @@ function attachRtdbListeners() {
     }
   });
 
-  // Clients directory (sync default Miracles UV Express if cloud node empty for Owner)
   rtdb.ref("clients").on("value", (snap) => {
     const val = snap.val();
     hasSyncedClientsFromRtdb = true;
@@ -4150,21 +4363,18 @@ function attachRtdbListeners() {
     notifyDashboardReadyIfComplete("clients", expectedCount);
   });
 
-  // Owner & Accounting Financial Nodes
   if (actualUserRole === "owner" || actualUserRole === "accounting") {
     rtdb.ref("billing").on("value", (snap) => {
-      const val = snap.val();
-      if (val) {
-        appState.billing.firebaseBills = val.firebaseBills || {};
-        appState.billing.invoices = Array.isArray(val.invoices) ? val.invoices : Object.values(val.invoices || {});
-        appState.billing.otherExpenses = Array.isArray(val.otherExpenses) ? val.otherExpenses : Object.values(val.otherExpenses || {});
-        renderAll();
-      }
+      const val = snap.val() || {};
+      appState.billing.firebaseBills = val.firebaseBills || {};
+      appState.billing.invoices = Array.isArray(val.invoices) ? val.invoices : Object.values(val.invoices || {});
+      appState.billing.otherExpenses = Array.isArray(val.otherExpenses) ? val.otherExpenses : Object.values(val.otherExpenses || {});
+      saveLocalFallbackState();
+      renderAll();
       notifyDashboardReadyIfComplete("billing", expectedCount);
     });
   }
 
-  // Shared RTDB Usage Config
   rtdb.ref("rtdbMetrics").on("value", (snap) => {
     const val = snap.val();
     if (val) {
@@ -4184,7 +4394,6 @@ function attachRtdbListeners() {
     notifyDashboardReadyIfComplete("rtdbMetrics", expectedCount);
   });
 
-  // Owner Audit Log & Role Invites (capped at last 100 events)
   if (actualUserRole === "owner") {
     rtdb.ref("auditLog").limitToLast(100).on("value", (snap) => {
       const val = snap.val();
@@ -4202,7 +4411,6 @@ function attachRtdbListeners() {
   }
 }
 
-// Read-only, role-scoped comprehensive live analytics snapshot for AI Companion ('J')
 window.getBusTrackerAiDataReport = function getBusTrackerAiDataReport() {
   const role = getEffectiveRole() || "owner";
   const allowedViews = getAllowedViewsForRole(role);
@@ -4307,7 +4515,6 @@ window.getBusTrackerAiDataReport = function getBusTrackerAiDataReport() {
     }
   };
 
-  // Telemetry & Fleet Health (Owner & System Admin)
   if (role === "owner" || role === "sysadmin") {
     const units = rtdbSummary.units || [];
     const onlineUnits = units.filter((u) => u.isOnlineNow);
@@ -4333,7 +4540,6 @@ window.getBusTrackerAiDataReport = function getBusTrackerAiDataReport() {
     };
   }
 
-  // Financials & Accounting (Owner & Accounting)
   if (role === "owner" || role === "accounting") {
     const accMonth = computeAccountingMonth(activeMonth, rtdbSummary);
     const accYtd = computeAccountingYtd(yearStr, rtdbSummary);
@@ -4372,7 +4578,6 @@ window.getBusTrackerAiDataReport = function getBusTrackerAiDataReport() {
     };
   }
 
-  // Owner-Only Operations: Corridor Requests, Driver QR Coverage & Audit Log
   if (role === "owner") {
     const pendingReqs = getPendingClientRequests();
     let assignedDriversCount = 0;
@@ -4436,7 +4641,6 @@ if (auth) {
   window.location.replace("/home");
 }
 
-// Periodic connection & 5s live ping freshness tick (paused while tab hidden)
 setInterval(() => {
   if (document.hidden || !currentUser || !actualUserRole) return;
   if (!isRtdbConnected) {

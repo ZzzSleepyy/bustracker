@@ -1,9 +1,3 @@
-/* ==========================================================================
-   BUSTRACKER OPS CONSOLE — CLEAN SWISS TRANSIT EDITORIAL
-   Synced with home.html (#EEF2F6 · #FFFFFF · #0F1F38 · #2355B2 · #C78E18)
-   High-Contrast Paper Sheets · Breathable Spacing · Zero Visual Noise
-   ========================================================================== */
-
 :root {
   --dusk-blue: #889AB0;
   --dusk-tint: #E2E8F0;
@@ -19,22 +13,19 @@
   --paper: #FFFFFF;
   --paper-subtle: #F7F9FC;
 
-  /* Transit & Threshold Signal Accents */
-  --signal: #C78E18;        /* 70-90% Warning & Reflector Gold */
+  --signal: #C78E18;
   --signal-ink: #8C5E05;
-  --route-green: #148056;   /* < 70% Healthy */
-  --route-red: #C6302C;     /* > 90% Critical */
+  --route-green: #148056;
+  --route-red: #C6302C;
+  --danger: #C6302C;
 
-  /* Architectural Hairlines */
   --line: rgba(15, 31, 56, 0.11);
   --line-strong: rgba(15, 31, 56, 0.22);
   --line-dusk: rgba(35, 85, 178, 0.42);
 
-  /* Typography */
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "Space Grotesk", "Plus Jakarta Sans", monospace;
 
-  /* Layout & Architectural Radii */
   --nav-h: 60px;
   --sidebar-w: 14.5rem;
   --radius-sharp: 6px;
@@ -100,7 +91,6 @@ code {
   border: 0;
 }
 
-/* Luminous Top Scroll Line */
 .scroll-progress-line {
   position: fixed;
   top: 0;
@@ -113,7 +103,6 @@ code {
   pointer-events: none;
 }
 
-/* Calm Atmospheric Gradient Wash (No noisy dot patterns behind text) */
 .ambient-dusk-orbs {
   position: fixed;
   inset: 0;
@@ -124,9 +113,6 @@ code {
     radial-gradient(circle at 8% 92%, rgba(199, 142, 24, 0.05) 0%, transparent 32rem);
 }
 
-/* ==========================================================================
-   TOP NAVIGATION BAR
-   ========================================================================== */
 .nav-wrap {
   position: fixed;
   top: 0;
@@ -265,9 +251,6 @@ code {
   color: #ffffff;
 }
 
-/* ==========================================================================
-   LEFT ARCHITECTURAL WAYFINDING RAIL
-   ========================================================================== */
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
@@ -332,7 +315,6 @@ code {
   color: var(--dusk-deep);
 }
 
-/* Founding Carrier Crest Card */
 .sidebar-carrier-lockup {
   display: flex;
   align-items: center;
@@ -406,7 +388,6 @@ code {
   margin-top: 0.08rem;
 }
 
-/* Modern Pill Navigation List */
 .rail-nav-block {
   margin-bottom: 1.25rem;
 }
@@ -519,7 +500,6 @@ code {
   color: #CBD5E1;
 }
 
-/* Compact Session Footer */
 .sidebar-session-card {
   margin-top: auto;
   padding: 0.75rem 0.85rem;
@@ -564,9 +544,6 @@ code {
   font-weight: 600;
 }
 
-/* ==========================================================================
-   MAIN DRAFTING STAGE & CLEAN HEADER
-   ========================================================================== */
 .main-stage {
   position: relative;
   z-index: 1;
@@ -579,7 +556,6 @@ code {
   margin: 0 auto;
 }
 
-/* Mobile Quick Switcher */
 .mobile-role-strip {
   display: none;
   gap: 0.5rem;
@@ -618,7 +594,6 @@ code {
   color: #ffffff;
 }
 
-/* Compact Single-Row Masthead + Hover Icon Popover */
 .dashboard-header {
   display: flex;
   justify-content: space-between;
@@ -692,7 +667,6 @@ code {
   background: var(--signal);
 }
 
-/* Anchor Operator Hover Icon & Floating Popover */
 .anchor-hover-wrap {
   position: relative;
   display: inline-flex;
@@ -757,7 +731,6 @@ code {
   transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
 }
 
-/* Invisible hover bridge so user can move cursor into the popover to click Live Map */
 .anchor-hover-popover::before {
   content: "";
   position: absolute;
@@ -845,9 +818,6 @@ code {
   color: #ffffff;
 }
 
-/* ==========================================================================
-   CLEAN FOREGROUND CARDS (Quiet, Handcrafted Surfaces)
-   ========================================================================== */
 .surface-sheet {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -860,9 +830,6 @@ code {
   margin-bottom: 1.25rem;
 }
 
-/* ==========================================================================
-   SHARED INFRASTRUCTURE SHEET (FIREBASE PLAN & QUOTAS)
-   ========================================================================== */
 .infra-ribbon {
   position: relative;
   margin-bottom: 1.75rem;
@@ -920,7 +887,6 @@ code {
   gap: 0.6rem;
 }
 
-/* Quick Spark / Blaze Segmented Switcher */
 .tier-quick-switch {
   display: inline-flex;
   align-items: center;
@@ -958,7 +924,6 @@ code {
   color: #FBBF24;
 }
 
-/* Tier 1: Clean 2x2 Quota Meters */
 .infra-gauges-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1057,7 +1022,6 @@ code {
   color: var(--ink-muted);
 }
 
-/* Tier 2: Active Plan Card & Top-5 Nodes Split */
 .infra-details-split {
   display: grid;
   grid-template-columns: 1.05fr 1.2fr;
@@ -1260,9 +1224,6 @@ code {
   background: var(--dusk-deep);
 }
 
-/* ==========================================================================
-   ROLE VIEWS, HEADINGS, KPI STRIP & SHEET GRIDS
-   ========================================================================== */
 .role-view {
   display: none;
 }
@@ -1354,7 +1315,6 @@ code {
   text-align: center;
 }
 
-/* Buttons */
 .btn-transit {
   display: inline-flex;
   align-items: center;
@@ -1396,6 +1356,61 @@ code {
 .btn-hairline:hover {
   border-color: var(--ink);
   color: var(--ink);
+}
+
+.btn-hairline-danger {
+  border-color: rgba(198, 48, 44, 0.38);
+  color: var(--route-red);
+}
+
+.btn-hairline-danger:hover {
+  background: var(--route-red);
+  border-color: var(--route-red);
+  color: #ffffff;
+}
+
+.saved-bills-ledger {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.saved-bills-list {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.saved-bill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.saved-bill-row:last-child {
+  border-bottom: none;
+}
+
+.saved-bill-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved-bill-month {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.saved-bill-amount {
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .btn-hairline[disabled],
@@ -1479,7 +1494,6 @@ code {
   color: #ffffff;
 }
 
-/* Working Hours & Data Privacy Bar */
 .privacy-hours-bar {
   display: flex;
   align-items: center;
@@ -1643,7 +1657,6 @@ code {
   flex-shrink: 0;
 }
 
-/* KPI Strip (Quiet 4-Cell Card Row) */
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1704,7 +1717,6 @@ code {
   line-height: 1.4;
 }
 
-/* Split Sheet Grids (Only for compatible non-wide-table panels) */
 .split-sheet-grid {
   display: grid;
   gap: 1.5rem;
@@ -1776,7 +1788,6 @@ code {
   text-transform: uppercase;
 }
 
-/* Status Badges (Readable Crisp Tinted Markers) */
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -1854,7 +1865,6 @@ code {
   background: var(--dusk-blue);
 }
 
-/* Client Emblem Lockups & Live Map Crest Markers */
 .client-cell-lockup {
   display: flex;
   align-items: center;
@@ -1943,7 +1953,6 @@ code {
   display: block;
 }
 
-/* Alerts Feed & 2-Column Responsive Grid */
 .alerts-feed,
 .alerts-compact-box {
   display: grid;
@@ -1986,7 +1995,6 @@ code {
   line-height: 1.45;
 }
 
-/* Spec Pair (Accounting Firebase Estimate vs Operating Net) */
 .spec-hairline-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2018,7 +2026,6 @@ code {
   color: var(--ink);
 }
 
-/* Inline Create Panels */
 .inline-create-panel {
   padding: 1.15rem 1.25rem;
   margin-bottom: 1.15rem;
@@ -2045,7 +2052,6 @@ code {
   gap: 1rem;
 }
 
-/* Telemetry & Financial SVG Charts */
 .chart-legend-bar {
   display: flex;
   flex-wrap: wrap;
@@ -2121,7 +2127,6 @@ code {
   color: var(--ink-muted);
 }
 
-/* OpenFreeMap Radar Frame */
 .fleet-map-frame {
   position: relative;
   height: 20rem;
@@ -2152,7 +2157,6 @@ code {
   pointer-events: none;
 }
 
-/* High-Legibility Architectural Tables */
 .table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -2233,7 +2237,6 @@ code {
   padding: 1.75rem 0.75rem !important;
 }
 
-/* Forms & Inputs */
 .simple-form {
   display: grid;
   gap: 1.05rem;
@@ -2364,7 +2367,6 @@ code {
   color: var(--route-green);
 }
 
-/* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2439,7 +2441,6 @@ code {
   margin-bottom: 1.15rem;
 }
 
-/* Footer */
 .site-footer {
   margin-top: 2.5rem;
   padding: 1.45rem 0 0.5rem;
@@ -2471,7 +2472,6 @@ code {
   color: var(--dusk-deep);
 }
 
-/* Minimized & Expandable Audit Trail */
 .audit-collapsible {
   padding: 1.15rem 1.35rem;
 }
@@ -2506,9 +2506,6 @@ code {
   display: none !important;
 }
 
-/* ==========================================================================
-   RESPONSIVE BREAKPOINTS
-   ========================================================================== */
 @media (max-width: 72rem) {
   .split-62-38,
   .split-58-42,
@@ -2616,9 +2613,6 @@ code {
   .kpi-cell:not(:first-child) { border-top: 1px solid var(--line); }
 }
 
-/* ==========================================================================
-   DRIVER APP QR GENERATOR & STICKERS (OVERVIEW + MODAL)
-   ========================================================================== */
 .dash-driver-qr-layout {
   display: grid;
   grid-template-columns: 1.35fr 0.9fr;
@@ -2793,9 +2787,6 @@ code {
   }
 }
 
-/* ==========================================================================
-   FLOATING LIGHT-MODE 3D AI COMPANION DOCK
-   ========================================================================== */
 .ai-companion-dock {
   position: fixed;
   left: calc(var(--sidebar-w) + 1.25rem);
@@ -2820,9 +2811,6 @@ code {
   }
 }
 
-/* ==========================================================================
-   MINIMALIST RADAR ASSET PRELOADER (Synced with home.html)
-   ========================================================================== */
 body.bt-preloading {
   overflow: hidden;
 }
@@ -2926,9 +2914,188 @@ body.bt-preloading {
   flex: none;
 }
 
-/* ==========================================================================
-   PRINT / PDF FINANCIAL STATEMENT STYLESHEET
-   ========================================================================== */
+.email-script-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.email-script-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  flex: none;
+}
+
+.email-script-dot.is-connected {
+  background: var(--route-green);
+}
+
+.email-script-dot.is-error {
+  background: var(--route-red);
+}
+
+.email-script-dot.is-checking {
+  background: var(--signal);
+  animation: bt-health-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes bt-health-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.email-health-strip {
+  margin: -0.25rem 0 0.9rem;
+  padding: 0.55rem 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.email-health-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.email-health-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.email-health-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.email-health-badge.is-online {
+  color: var(--route-green);
+}
+
+.email-health-badge.is-checking {
+  color: var(--signal-ink);
+}
+
+.email-health-badge.is-offline {
+  color: var(--route-red);
+}
+
+.email-health-meta {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+}
+
+.email-health-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+}
+
+.email-script-test-row {
+  padding-top: 0.35rem;
+  border-top: none;
+}
+
+.email-script-bar {
+  margin-bottom: 0.95rem;
+  padding: 0.25rem 0 0.85rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.email-script-bar[hidden] {
+  display: none !important;
+}
+
+.email-script-bar-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  word-break: break-all;
+}
+
+.email-script-bar-copy strong {
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+
+.email-script-bar-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.email-script-bar-row input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.req-action-status {
+  margin: 0 0 0.85rem;
+  padding: 0.15rem 0 0.15rem 0.7rem;
+  border: none;
+  border-left: 2px solid var(--route-green);
+  border-radius: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: transparent;
+  color: var(--ink);
+}
+
+.req-action-status.is-warn {
+  background: transparent;
+  color: var(--signal-ink);
+  border-left-color: var(--signal);
+}
+
+.req-action-status[hidden] {
+  display: none !important;
+}
+
+.req-contact-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.req-contact-email {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.req-contact-phone {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
 @media print {
   body {
     background: #ffffff !important;

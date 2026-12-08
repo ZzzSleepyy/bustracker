@@ -7,29 +7,23 @@
   <title>BusTracker | Operations, Financial &amp; Telemetry Console</title>
   <meta name="description" content="Role-based bus tracking operations console for Miracles UV Express and transit fleet clients: Firebase RTDB limits, P&L accounting, GPS telemetry, and audit trail.">
 
-  <!-- Typefaces synchronized with home.html -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <!-- MapLibre GL JS (OpenFreeMap Vector Tiles, Zero API Keys) -->
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
-  <!-- BusTracker Editorial Operations Stylesheet -->
-  <link rel="stylesheet" href="/dashboard/style.css?v=23">
-  <!-- Light-Mode 3D AI Dashboard Companion -->
+  <link rel="stylesheet" href="/dashboard/style.css?v=28">
   <link rel="stylesheet" href="/dashboard/companion/chat-prompt.css?v=7">
 
   <style>
     html:not(.auth-verified) body {
       display: none !important;
-    }
-  </style>
+    }</style>
 </head>
 
 <body class="bt-preloading">
-  <!-- Minimalist Radar Asset Preloader (Synced with home.html) -->
   <div class="bt-preloader" id="btDashPreloader" role="status" aria-live="polite" aria-label="Loading BusTracker Console">
     <div class="bt-preloader-content">
       <div class="bt-preloader-radar" aria-hidden="true"></div>
@@ -43,13 +37,10 @@
     </div>
   </div>
 
-  <!-- Luminous Top Scroll Line -->
   <div class="scroll-progress-line" id="scrollProgressLine" aria-hidden="true"></div>
 
-  <!-- Calm Subtle Horizon Wash (No Visual Pattern Interference) -->
   <div class="ambient-dusk-orbs" aria-hidden="true"></div>
 
-  <!-- Top Navigation Bar -->
   <header class="nav-wrap" role="banner">
     <nav class="top-nav" aria-label="Primary navigation">
       <div class="nav-left">
@@ -69,7 +60,6 @@
       </div>
 
       <div class="nav-right">
-        <!-- Owner-only preview selector -->
         <div class="owner-preview-wrap" id="ownerPreviewWrap" hidden>
           <label class="sr-only" for="ownerRolePreviewSelect">Preview RBAC Role</label>
           <select id="ownerRolePreviewSelect" class="preview-select" title="Preview role perspective">
@@ -86,17 +76,14 @@
     </nav>
   </header>
 
-  <!-- Mobile Drawer Backdrop -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
-  <!-- Left Docked Navigation Sidebar -->
   <aside class="left-sidebar" id="leftSidebar" aria-label="Console views navigation">
     <div class="sidebar-mobile-head">
       <span class="rail-eyebrow">Views</span>
       <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Close navigation">&times;</button>
     </div>
 
-    <!-- Console Navigation -->
     <div class="rail-nav-block">
       <div class="rail-section-cap">Console Views</div>
       <nav class="sidebar-nav" role="tablist" aria-label="Console views">
@@ -138,7 +125,6 @@
       </nav>
     </div>
 
-    <!-- Compact Session Footer -->
     <div class="sidebar-session-card">
       <div class="session-role-row">
         <span class="rbac-role-chip" id="sidebarRoleDisplay">Owner</span>
@@ -149,11 +135,9 @@
     </div>
   </aside>
 
-  <!-- Main Stage -->
   <main class="main-stage" role="main">
     <div class="stage-container">
 
-      <!-- Mobile Quick Switcher -->
       <div class="mobile-role-strip" id="mobileRoleStrip" aria-label="Quick view switcher">
         <button class="mobile-role-pill active" type="button" data-target="overview" data-roles="owner">Overview</button>
         <button class="mobile-role-pill" type="button" data-target="accounting" data-roles="owner,accounting">Accounting</button>
@@ -161,7 +145,6 @@
         <button class="mobile-role-pill" type="button" data-target="audit" data-roles="owner">Audit</button>
       </div>
 
-      <!-- 1. COMPACT COMMAND BAR + ANCHOR OPERATOR HOVER ICON -->
       <header class="dashboard-header" id="top-hero">
         <div class="dashboard-hero-copy">
           <span class="section-tag" id="page-role-crumb" hidden></span>
@@ -181,7 +164,6 @@
           <p class="dashboard-description" id="hero-role-desc" hidden></p>
         </div>
 
-        <!-- Hover Icon Trigger for Anchor Operator Snapshot -->
         <div class="anchor-hover-wrap" aria-label="Anchor operator quick info">
           <button class="anchor-icon-trigger" type="button" aria-label="Miracles UV Express Anchor Operator Snapshot">
             <img class="corridor-anchor-logo" id="snapAnchorLogo" src="/home/assets/miracles-logo.webp" alt="Miracles UV Express" width="26" height="22">
@@ -205,9 +187,6 @@
         </div>
       </header>
 
-      <!-- ===============================================================
-           SHARED INSTRUMENT SHEET: FIREBASE RTDB PLAN & QUOTAS
-           =============================================================== -->
       <section class="surface-sheet infra-ribbon is-spark" id="sharedRtdbLimitsSection" aria-labelledby="rtdb-limits-title">
         <div class="infra-ribbon-head">
           <div class="infra-ribbon-titles">
@@ -223,7 +202,6 @@
           </div>
         </div>
 
-        <!-- Tier 1: 2x2 Quota Meters -->
         <div class="infra-gauges-grid">
           <div class="gauge-cell is-green" id="meterConnections">
             <div class="gauge-row-head">
@@ -294,7 +272,6 @@
           </div>
         </div>
 
-        <!-- Tier 2: Active Plan Card & Top-5 Largest Nodes -->
         <div class="infra-details-split">
           <div class="infra-plan-plaque is-spark" id="rtdbPlanPlaque">
             <div class="infra-subhead">
@@ -326,9 +303,6 @@
         </div>
       </section>
 
-      <!-- ===============================================================
-           VIEW 1: OWNER EXECUTIVE OVERVIEW (Owner Only)
-           =============================================================== -->
       <section class="role-view active" id="view-overview" data-roles="owner">
         <div class="band-section-head">
           <h2>Clients &amp; Earnings</h2>
@@ -340,7 +314,6 @@
           </div>
         </div>
 
-        <!-- 4-Column KPI Row -->
         <div class="kpi-strip">
           <div class="kpi-cell kpi-highlight">
             <span class="kpi-label">Net Earnings</span>
@@ -367,7 +340,6 @@
           </div>
         </div>
 
-        <!-- Working Hours Data Privacy Bar -->
         <div class="surface-sheet privacy-hours-bar ledger-band" id="overviewPrivacyBar">
           <div class="privacy-bar-info">
             <div class="privacy-title-row">
@@ -390,7 +362,6 @@
           </div>
         </div>
 
-        <!-- Driver App QR Generator & Per-Bus Driver Assignment (No Web Shift Enter — Shift Starts in Mobile App) -->
         <div class="surface-sheet ledger-band" id="dashboardDriverQrSheet">
           <div class="col-band-head">
             <div class="req-head-left">
@@ -407,7 +378,6 @@
           </div>
 
           <div class="dash-driver-qr-layout">
-            <!-- Left: Client + Bus Unit Selector & Authenticated Driver Assignment -->
             <div class="dash-driver-qr-form">
               <div class="form-grid-2">
                 <div class="editorial-field">
@@ -479,7 +449,6 @@
               </div>
             </div>
 
-            <!-- Right: Live Selected Bus Authenticated QR Preview Card -->
             <div class="dash-driver-qr-preview">
               <div class="dash-qr-single-card">
                 <div class="dash-qr-single-bus" id="dashQrPreviewBusTitle">Bus 01</div>
@@ -491,7 +460,6 @@
           </div>
         </div>
 
-        <!-- Incoming Corridor Requests from home.html ("Avail BusTracker for your corridor") -->
         <div class="surface-sheet ledger-band" id="clientRequestsSheet">
           <div class="col-band-head">
             <div class="req-head-left">
@@ -499,9 +467,40 @@
               <span class="mono-index-tag" id="pendingRequestsBadge">0 Pending</span>
             </div>
             <div class="card-head-actions">
+              <button class="btn-hairline email-script-toggle" id="btnToggleEmailScriptBar" type="button" data-writable-roles="owner" aria-expanded="false">
+                <span class="email-script-dot is-checking" id="emailScriptStatusDot" aria-hidden="true"></span>
+                <span id="emailScriptBtnLabel">Checking Email Script&hellip;</span>
+              </button>
               <a class="btn-hairline" href="/home#avail-tracker">Open Avail Form &nearr;</a>
             </div>
           </div>
+
+          <div class="email-health-strip" id="emailScriptHealthStrip" role="status" aria-live="polite">
+            <div class="email-health-left">
+              <span class="email-script-dot is-checking" id="emailHealthDot" aria-hidden="true"></span>
+              <span class="email-health-name">Google Apps Script</span>
+              <span class="email-health-badge is-checking" id="emailHealthBadge">Checking&hellip;</span>
+              <span class="email-health-meta" id="emailHealthMeta">Pinging script.google.com&hellip;</span>
+            </div>
+            <div class="email-health-actions">
+              <button class="btn-mini" id="btnPingEmailScript" type="button">Ping Test</button>
+              <button class="btn-mini" id="btnOpenTestEmail" type="button" data-writable-roles="owner">Send Test Email</button>
+            </div>
+          </div>
+
+          <div class="email-script-bar" id="emailScriptConfigBar" hidden data-writable-roles="owner">
+            <div class="email-script-bar-copy">
+              <strong>Google Apps Script Web App (Locked Default)</strong>
+              <span>Endpoint locked to <code id="emailScriptLockedUrl">https://script.google.com/macros/s/AKfycbwFbCWnVXQWn_eD_8CmD07WLG7ooo1pB5SuLNPWd3EBjDzrIPTX-MS1P3FTyaAlkfqm/exec</code> &middot; Deployment <code id="emailScriptDeployId">AKfycbwF&hellip;Alkfqm</code></span>
+            </div>
+            <div class="email-script-bar-row email-script-test-row">
+              <input id="emailScriptTestToInput" type="email" class="input-clean" placeholder="your@gmail.com (for live inbox test)" autocomplete="email">
+              <button class="btn-transit" id="btnSendTestEmail" type="button">Send Test Email &rarr;</button>
+            </div>
+            <p class="inline-form-status" id="emailScriptSaveStatus" role="status"></p>
+          </div>
+
+          <p class="req-action-status" id="clientRequestsStatus" role="status" hidden></p>
 
           <div class="table-wrap">
             <table class="clean-table">
@@ -511,7 +510,7 @@
                   <th>Where / Route (From &rarr; To)</th>
                   <th>Buses</th>
                   <th>Working Hours (Cutoff)</th>
-                  <th>Email</th>
+                  <th>Email &amp; Phone</th>
                   <th>Submitted</th>
                   <th class="act-col">Decision</th>
                 </tr>
@@ -521,7 +520,6 @@
           </div>
         </div>
 
-        <!-- Full-Width Client Overview Sheet -->
         <div class="surface-sheet ledger-band">
           <div class="col-band-head">
             <h3>Clients</h3>
@@ -554,7 +552,6 @@
           </div>
         </div>
 
-        <!-- Full-Width Active Alerts Sheet -->
         <div class="surface-sheet">
           <div class="col-band-head">
             <h3>Alerts</h3>
@@ -564,9 +561,6 @@
         </div>
       </section>
 
-      <!-- ===============================================================
-           VIEW 2: ACCOUNTING & UNIT ECONOMICS (Owner + Accounting)
-           =============================================================== -->
       <section class="role-view" id="view-accounting" data-roles="owner,accounting">
         <div class="band-section-head">
           <h2>Accounting</h2>
@@ -580,7 +574,6 @@
           </div>
         </div>
 
-        <!-- Financial KPI Strip -->
         <div class="kpi-strip">
           <div class="kpi-cell kpi-highlight">
             <span class="kpi-label">Net (Month)</span>
@@ -607,7 +600,6 @@
           </div>
         </div>
 
-        <!-- Full-Width Client Profitability Sheet -->
         <div class="surface-sheet ledger-band">
           <div class="col-band-head">
             <h3>Client Margins</h3>
@@ -639,7 +631,6 @@
           </div>
         </div>
 
-        <!-- 2-Column Sheets: 12-Month Chart & Firebase Invoice Calibration -->
         <div class="split-sheet-grid split-62-38">
           <div class="surface-sheet">
             <div class="col-band-head">
@@ -686,13 +677,18 @@
               </div>
               <div class="form-action-row">
                 <button type="submit" class="btn-transit">Save Bill</button>
+                <button type="button" class="btn-hairline btn-hairline-danger" id="btnDeleteFbBill" hidden>Delete Bill</button>
                 <p class="inline-form-status" id="fbBillFormStatus" role="status"></p>
               </div>
             </form>
+
+            <div class="saved-bills-ledger" id="fbSavedBillsWrap" hidden>
+              <span class="spec-mini-label">Saved Manual Bills</span>
+              <div class="saved-bills-list" id="fbSavedBillsList"></div>
+            </div>
           </div>
         </div>
 
-        <!-- Full-Width Client Invoices Sheet -->
         <div class="surface-sheet ledger-band">
           <div class="col-band-head">
             <div>
@@ -754,7 +750,6 @@
           </div>
         </div>
 
-        <!-- Full-Width Other Expenses Sheet -->
         <div class="surface-sheet">
           <div class="col-band-head">
             <div>
@@ -813,9 +808,6 @@
         </div>
       </section>
 
-      <!-- ===============================================================
-           VIEW 3: SYSTEM ADMIN & TELEMETRY (Owner + System Admin)
-           =============================================================== -->
       <section class="role-view" id="view-sysadmin" data-roles="owner,sysadmin">
         <div class="band-section-head">
           <h2>Telemetry &amp; Fleet Health</h2>
@@ -829,7 +821,6 @@
           </div>
         </div>
 
-        <!-- Working Hours Data Privacy Bar (System Admin & Owner) -->
         <div class="surface-sheet privacy-hours-bar ledger-band" id="sysPrivacyBar">
           <div class="privacy-bar-info">
             <div class="privacy-title-row">
@@ -852,7 +843,6 @@
           </div>
         </div>
 
-        <!-- Global Telemetry Strip -->
         <div class="kpi-strip">
           <div class="kpi-cell kpi-highlight">
             <span class="kpi-label">Daily Data</span>
@@ -879,7 +869,6 @@
           </div>
         </div>
 
-        <!-- Per-Client Telemetry & Cost-Savings Table -->
         <div class="surface-sheet ledger-band">
           <div class="col-band-head">
             <h3>GPS Intervals &amp; Bandwidth</h3>
@@ -903,7 +892,6 @@
           </div>
         </div>
 
-        <!-- Side-by-Side Charts -->
         <div class="split-sheet-grid split-50-50">
           <div class="surface-sheet">
             <div class="col-band-head">
@@ -921,7 +909,6 @@
           </div>
         </div>
 
-        <!-- Live Map & Technical Alerts Split -->
         <div class="split-sheet-grid split-58-42">
           <div class="surface-sheet">
             <div class="col-band-head">
@@ -947,7 +934,6 @@
           </div>
         </div>
 
-        <!-- Full-Width Unit Last-Seen Roster -->
         <div class="surface-sheet">
           <div class="col-band-head">
             <h3>Tracked Units</h3>
@@ -972,9 +958,6 @@
         </div>
       </section>
 
-      <!-- ===============================================================
-           VIEW 4: AUDIT LOG & RBAC ROLES (Owner Only)
-           =============================================================== -->
       <section class="role-view" id="view-audit" data-roles="owner">
         <div class="band-section-head">
           <h2>Audit &amp; Roles</h2>
@@ -991,7 +974,6 @@
           </div>
         </div>
 
-        <!-- 2-Column Role Assignment & Active Directory -->
         <div class="split-sheet-grid split-42-58">
           <div class="surface-sheet">
             <div class="col-band-head">
@@ -1038,7 +1020,6 @@
           </div>
         </div>
 
-        <!-- Minimized & Expandable Audit Trail Table -->
         <div class="surface-sheet audit-collapsible" id="auditTrailSheet">
           <div class="audit-collapse-head">
             <div class="audit-title-meta">
@@ -1074,7 +1055,6 @@
         </div>
       </section>
 
-      <!-- Edge Footer -->
       <footer class="site-footer">
         <div class="footer-inner">
           <p>&copy; 2026 BusTracker&reg; &middot; Calaca &rlarr; Lipa City &middot; Anchor Client: Miracles UV Express</p>
@@ -1088,7 +1068,6 @@
     </div>
   </main>
 
-  <!-- MODAL 1: Add / Edit Client -->
   <div class="modal-backdrop" id="clientModal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
       <button class="modal-close" id="closeClientModal" type="button" aria-label="Close">&times;</button>
@@ -1173,7 +1152,6 @@
     </div>
   </div>
 
-  <!-- MODAL 2: Firebase RTDB Plan & Console Usage Calibration -->
   <div class="modal-backdrop" id="planModal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
       <button class="modal-close" id="closePlanModal" type="button" aria-label="Close">&times;</button>
@@ -1235,7 +1213,6 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Driver Login & QR Code Assignment Console -->
   <div class="modal-backdrop" id="driverAccountsModal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="driverAccountsModalTitle">
       <button class="modal-close" id="closeDriverAccountsModal" type="button" aria-label="Close">&times;</button>
@@ -1296,7 +1273,6 @@
       </form>
 
       <div class="dash-qr-stickers-grid" id="dashQrStickersGrid" style="margin-top: 1.15rem;">
-        <!-- Populated dynamically by dashboard/script.js with Bus 01–04 QR codes, assigned client/driver, and Copy QR buttons -->
       </div>
 
       <div class="table-wrap" style="margin-top: 1.15rem;">
@@ -1322,18 +1298,16 @@
     </div>
   </div>
 
-  <!-- Floating Light-Mode 3D AI Companion Dock -->
   <div class="ai-companion-dock" id="aiCompanionDock" aria-label="AI Dashboard Companion">
     <div id="ai-chat"></div>
   </div>
 
-  <!-- Firebase App, Auth & Realtime Database SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="/email-config.js?v=3"></script>
   <script src="/dashboard/qr-local.js?v=1"></script>
-  <script src="/dashboard/script.js?v=28"></script>
-  <!-- 3D AI Companion Engine & Dashboard Bootstrap -->
+  <script src="/dashboard/script.js?v=32"></script>
   <script src="/dashboard/companion/companion3d.js?v=1"></script>
   <script src="/dashboard/companion/chat-prompt.js?v=19"></script>
   <script src="/dashboard/companion/dashboard-companion.js?v=9"></script>

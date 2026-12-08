@@ -1,15 +1,8 @@
-// ==========================================================================
-// BusTracker WebTracker — Passenger View Logic (app.js)
-// 100% Free Open-Source Vector Map Engine: MapLibre GL JS + OpenFreeMap
-// Zero API Keys · Clean Open Street Tiles · Automatic User Location Centering
-// 5-Second HTTP REST Polling + Visibility Auto-Pause + Local Sync Channel
-// ==========================================================================
-
 let map;
 let busMarkers = {};
 let userLocationMarker = null;
 let userCoords = null;
-let currentStyle = 'liberty'; // 'liberty' (vibrant full-color transit map) or 'bright' (high-contrast streets)
+let currentStyle = 'liberty';
 let selectedBusId = null;
 let lastUpdateTimestamp = Date.now();
 let pollInterval = null;
@@ -93,7 +86,6 @@ function getResponsiveMapPadding() {
     return { top: 88, right: 64, bottom: Math.max(88, Math.round(drawerH * 0.55)), left: 64 };
 }
 
-// 1. Initialize MapLibre GL JS Map with Free OpenFreeMap Vector Tiles
 function initMap() {
     map = new maplibregl.Map({
         container: 'map',
@@ -105,27 +97,22 @@ function initMap() {
         attributionControl: false
     });
 
-    // Clean MapLibre Controls
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
     map.on('load', () => {
         isMapLoaded = true;
 
-        // CENTER MAP DIRECTLY ON USER'S CURRENT LOCATION ON OPEN
         locateAndCenterUser(true);
 
-        // Process any queued fleet updates
         if (pendingFleetData) {
             updateFleetMarkers(pendingFleetData);
             pendingFleetData = null;
         } else {
-            // Check localStorage immediately on load
             readLocalAndSync();
         }
     });
 
-    // Unselect bus and free camera immediately if user drags or pans the map manually
     map.on('dragstart', () => {
         hasUserMovedMap = true;
         selectedBusId = null;
@@ -139,14 +126,12 @@ function initMap() {
     });
 
     map.on('styledata', () => {
-        // Re-render user marker if map style changes
         if (userCoords && userLocationMarker) {
             userLocationMarker.setLngLat(userCoords);
         }
     });
 }
 
-// 2. Automatically locate and center map on user's physical GPS location
 let hereLabelFadeTimeout = null;
 let hereLabelRemoveTimeout = null;
 let userGeoWatchId = null;
@@ -314,7 +299,6 @@ function locateAndCenterUser(isInitial = false) {
     );
 }
 
-// 3. Create Custom Animated Miracles UV Express Bus DOM Marker
 function createBusMarkerElement(bus, busId) {
     const el = document.createElement('div');
     el.className = 'bus-marker-wrapper';
@@ -335,7 +319,6 @@ function createBusMarkerElement(bus, busId) {
     return el;
 }
 
-// Update existing bus DOM marker badge
 function updateBusMarkerElement(el, bus) {
     const busNum = bus.busNumber || 'Bus';
     const speed = bus.speed !== undefined ? `${bus.speed} km/h` : '0 km/h';
@@ -353,7 +336,6 @@ function formatHeadingLabel(degRaw) {
     return `${deg}° ${dir}`;
 }
 
-// 4. Create Popup HTML
 function createPopupContent(busId, bus) {
     const openSeats = (bus.capacity || 18) - (bus.passengers || 0);
     const speed = bus.speed !== undefined ? `${bus.speed} km/h` : '0 km/h';
@@ -396,7 +378,6 @@ function createPopupContent(busId, bus) {
     `;
 }
 
-// 5. Read local data and sync immediately
 function readLocalAndSync() {
     try {
         const localRaw = localStorage.getItem('bt_live_buses');
@@ -417,7 +398,6 @@ function readLocalAndSync() {
     } catch (e) {}
 }
 
-// 6. HTTP REST Polling: 5-Second Interval + Local Fallback Integration + Working Hours Sync
 let workingHoursSchedule = { enabled: false, start: '05:00', end: '19:00' };
 let workingHoursByClient = {};
 let activeDisplaySchedule = workingHoursSchedule;
@@ -522,7 +502,6 @@ function isBusFreshAndActive(busId, bus, localNow) {
     const serverAgeMs = effectiveNow - ts;
     const localAgeSinceChangeMs = localNow - (busLastSeenLocalMs[busId] || localNow);
 
-    // Online if within 90s of server clock OR if timestamp has been actively advancing within the last 90s
     return (serverAgeMs >= -60000 && serverAgeMs < 90000) || (bus.status === 'active' && Math.abs(localNow - ts) < 180000 && localAgeSinceChangeMs < 90000);
 }
 
@@ -578,18 +557,14 @@ async function pollBuses() {
                 cloudData = data;
                 cloudAvailable = true;
             } else if (data === null) {
-                // RTDB is empty: all buses have ended duty
                 cloudData = {};
                 cloudAvailable = true;
             }
         }
     } catch (err) {
-        // Cloud fetch notice
     }
 
-    // Merge cloud data with current local cache
     if (cloudAvailable) {
-        // Prune cached buses that are no longer present in cloud data
         Object.keys(currentFleetCache).forEach((id) => {
             if (!cloudData[id]) {
                 delete currentFleetCache[id];
@@ -598,7 +573,6 @@ async function pollBuses() {
         Object.assign(currentFleetCache, cloudData);
     }
 
-    // Also merge any local browser storage pings
     try {
         const localRaw = localStorage.getItem('bt_live_buses');
         if (localRaw) {
@@ -631,7 +605,6 @@ async function pollBuses() {
     lastUpdateTimestamp = now;
 }
 
-// 7. Instant BroadcastChannel & Storage Event Listeners (0ms Local Tab-to-Tab Sync)
 try {
     const syncChannel = new BroadcastChannel('bustracker_channel');
     syncChannel.onmessage = (event) => {
@@ -670,7 +643,6 @@ window.addEventListener('storage', (event) => {
     }
 });
 
-// 8. Update Map Markers & Bottom Drawer (Only Real Online Buses)
 function updateFleetMarkers(fleet) {
     const busDrawerList = document.getElementById('busDrawerList');
     const activeFleetBadge = document.getElementById('activeFleetBadge');
@@ -699,7 +671,6 @@ function updateFleetMarkers(fleet) {
             if (urlClientFilter && busClientId !== urlClientFilter) return;
             if (!isWithinWorkingSchedule(resolveScheduleForClient(busClientId))) return;
 
-            // Bus is online if reported within 90 seconds and not marked offline
             const isOnline = isBusFreshAndActive(busId, bus, now);
             if (!isOnline) return;
 
@@ -732,7 +703,6 @@ function updateFleetMarkers(fleet) {
                 item.data = bus;
             }
 
-            // Build compact tray item
             const isSelected = selectedBusId === busId;
             const speedNum = Math.round(Number(bus.speed) || 0);
             const speedLabel = speedNum > 0 ? `${speedNum} km/h` : 'Stopped';
@@ -745,7 +715,6 @@ function updateFleetMarkers(fleet) {
         });
     }
 
-    // Clean markers for buses that went offline
     Object.keys(busMarkers).forEach((busId) => {
         if (!currentLiveIds.has(busId)) {
             if (busMarkers[busId].rafId) cancelAnimationFrame(busMarkers[busId].rafId);
@@ -759,7 +728,6 @@ function updateFleetMarkers(fleet) {
         }
     });
 
-    // If currently selected bus is no longer live, release selection immediately
     if (selectedBusId && !currentLiveIds.has(selectedBusId)) {
         selectedBusId = null;
     }
@@ -791,7 +759,6 @@ function updateFleetMarkers(fleet) {
         }
     }
 
-    // Auto-center once on requested URL bus (?bus=bus_01) or active fleet when map first receives live units
     const urlParams = new URLSearchParams(window.location.search);
     const busParam = urlParams.get('bus');
 
@@ -803,14 +770,12 @@ function updateFleetMarkers(fleet) {
         hasAutoCenteredBus = true;
         focusCoordsList(activeCoordsList, 1200);
     } else if (busParam && !currentLiveIds.has(busParam)) {
-        // Bus is offline or ended shift: clear URL parameter so it doesn't linger
         try {
             window.history.replaceState({}, document.title, window.location.pathname);
         } catch (e) {}
     }
 }
 
-// 9. Select & Focus Bus (One-time smooth flyTo, never hijacks camera repeatedly)
 function selectBus(busId, ensurePopupOpen = true) {
     if (!busId || !busMarkers[busId]) {
         selectedBusId = null;
@@ -842,7 +807,6 @@ function selectBus(busId, ensurePopupOpen = true) {
 }
 window.focusBus = selectBus;
 
-// 10. Visibility Change: Pause polling when user leaves or locks screen
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
         isTabActive = false;
@@ -854,7 +818,6 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-// 11. Adaptive Polling Loop (5s when buses online, 15s when idle) & 1s Freshness Timer
 let activePollMs = 5000;
 
 function startPolling() {
@@ -877,7 +840,6 @@ function startTimer() {
     }, 1000);
 }
 
-// 12. Quick Controls (Toggle Style, Fit Bounds, Geolocation)
 document.getElementById('btnToggleStyle')?.addEventListener('click', () => {
     currentStyle = currentStyle === 'liberty' ? 'bright' : 'liberty';
     map.setStyle(MAP_STYLES[currentStyle]);
@@ -935,7 +897,6 @@ document.getElementById('btnLocateUser')?.addEventListener('click', () => {
     locateAndCenterUser(false);
 });
 
-// Boot
 window.addEventListener('DOMContentLoaded', () => {
     if (window.location.pathname === '/track' || window.location.pathname === '/track/') {
         try {

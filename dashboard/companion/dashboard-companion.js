@@ -1,8 +1,3 @@
-/* ==========================================================================
-   BusTracker Ops Console — AI Companion Mount, Live Telemetry & Guided Pointer
-   Connects to bustracker-companion Cloudflare Worker (Gemini 3.5 Flash Lite + Neural TTS)
-   CSP-safe external bootstrap (no inline scripts).
-   ========================================================================== */
 (function (global) {
   'use strict';
 
@@ -54,7 +49,6 @@
     return el.closest('.split-sheet-grid') || el.closest('.surface-sheet') || el;
   }
 
-  // Canonical catalog of all navigable BusTracker Ops Console sections
   var SECTION_RESOLVERS = {
     quotas: function () {
       return { view: null, el: document.getElementById('sharedRtdbLimitsSection'), label: 'Firebase Plan & Quotas' };
@@ -189,7 +183,6 @@
     'audit-log': 'audit-trail',
   };
 
-  // Fallback intent matcher in case the AI omits a [goto:...] tag while explaining a section
   var FALLBACK_PATTERNS = [
     { key: 'driver-qr', re: /\b(driver\s+qr|qr\s+code|qr\s+sticker|driver\s+login|assign\s+driver|bus\s+qr)\b/i },
     { key: 'audit-trail', re: /\b(audit\s+trail|audit\s+log|change\s+log)\b/i },
@@ -220,7 +213,6 @@
 
   function inferGuideTarget(prompt, reply) {
     var combined = String(prompt || '') + ' ' + String(reply || '');
-    // Ignore pure greetings or very short non-dashboard chat
     if (/^\s*(hi|hello|hey|good\s+(morning|afternoon|evening)|thanks|thank\s+you|ok|okay)\b[.!?]*\s*$/i.test(String(prompt || ''))) {
       return null;
     }
@@ -232,7 +224,6 @@
     return null;
   }
 
-  // ------------------------------------------------------------ Spotlight & Pointer Pill Controller
   var guideState = {
     targetEl: null,
     pillEl: null,
@@ -359,9 +350,8 @@
       guideState.targetEl = el;
       el.classList.add('cp-guide-target');
 
-      // Scroll target smoothly into the upper viewport above J's floating dock
       var rect = el.getBoundingClientRect();
-      var topOffset = 112; // sticky header (64px) + pointer pill clearance
+      var topOffset = 112;
       var targetScrollY = Math.max(0, global.scrollY + rect.top - topOffset);
       var prefersReduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
       global.scrollTo({ top: targetScrollY, behavior: prefersReduced ? 'auto' : 'smooth' });
@@ -376,12 +366,10 @@
       global.addEventListener('scroll', guideState.boundReposition, true);
       global.addEventListener('resize', guideState.boundReposition);
 
-      // Re-align pill after smooth scroll settles
       guideState.scrollTimer = setTimeout(positionPill, 420);
     };
 
     if (switched) {
-      // Allow view layout and charts/map to become visible before measuring rect
       guideState.scrollTimer = setTimeout(focusElement, 90);
     } else {
       focusElement();
@@ -390,7 +378,6 @@
     return true;
   }
 
-  // ------------------------------------------------------------ Live Telemetry Snapshot & Daily History
   var DAILY_BRIEF_PREFIX = 'bt_daily_briefing_v1::';
   var DAILY_HISTORY_KEY = 'bt_daily_metrics_history_v1';
 
@@ -421,7 +408,7 @@
   function writeJsonStorage(key, value) {
     try {
       global.localStorage.setItem(key, JSON.stringify(value));
-    } catch (e) { /* storage blocked */ }
+    } catch (e) {  }
   }
 
   function recordAndCompareDailyMetrics(report) {
@@ -572,7 +559,7 @@
         if (deltaLine) lines.push(deltaLine);
 
         return lines.join('\n');
-      } catch (e) { /* fall back to DOM snapshot */ }
+      } catch (e) {  }
     }
 
     var s = readDashboardSnapshotFallback();
@@ -586,7 +573,6 @@
     ].join('\n');
   }
 
-  // ------------------------------------------------------------ Daily Login Data Analysis & Insights
   var lastBriefCheckedDate = null;
   var dailyBriefInFlight = false;
 
@@ -638,7 +624,6 @@
       },
     });
 
-    // Safety release if stream fails or is aborted early
     setTimeout(function () {
       if (dailyBriefInFlight && !companion.answer) {
         dailyBriefInFlight = false;
@@ -650,7 +635,6 @@
     var launch = function () {
       setTimeout(function () {
         if (!global.btDashboardCompanion) return;
-        // Skip auto-brief if user already started chatting manually
         if (global.btDashboardCompanion.history && global.btDashboardCompanion.history.length > 0) return;
         triggerDailyBrief({ force: false });
       }, 420);
@@ -667,11 +651,9 @@
         launch();
       };
       global.addEventListener('bt-dashboard-ready', onReady);
-      // Safety fallback in case event fired right before listener attached
       setTimeout(onReady, 2200);
     }
 
-    // Also detect calendar day rollover if user keeps the dashboard tab open overnight
     document.addEventListener('visibilitychange', function () {
       if (document.hidden || !global.btDashboardCompanion) return;
       var today = getLocalDateKey();
@@ -691,7 +673,7 @@
       }
       var saved = (global.localStorage.getItem('bt_companion_endpoint') || '').trim();
       if (saved) return saved;
-    } catch (e) { /* ignore storage errors */ }
+    } catch (e) {  }
     return DEFAULT_WORKER_API;
   }
 
@@ -713,12 +695,11 @@
     var buddyPrepared = false;
     var displayedPct = 0;
 
-    // 4 real weighted asset milestones = 100%
     var progress = {
-      assets: 0,  // 15%: fonts + logo images
-      rtdb: 0,    // 25%: live Firebase RTDB snapshot
-      buddy: 0,   // 15%: 3D companion WebGL engine
-      voice: 0,   // 45%: Kokoro-82M Fenrir voice model
+      assets: 0,
+      rtdb: 0,
+      buddy: 0,
+      voice: 0,
     };
     var voiceMsg = '';
 
@@ -774,12 +755,10 @@
       if (pct >= 100 && !readyToEnter) {
         readyToEnter = true;
         overlay.classList.add('is-ready');
-        // Always auto-enter seamlessly on both PC and Mobile once all assets reach 100% (no extra tap button)
         setTimeout(function () { finishEnter(false); }, 180);
       }
     }
 
-    // Passive tap unlock if the user happens to touch the screen during loading
     var onOverlayTap = function () {
       if (companion && typeof companion.unlockAudio === 'function') {
         companion.unlockAudio();
@@ -788,7 +767,6 @@
     overlay.addEventListener('touchend', onOverlayTap, { passive: true });
     overlay.addEventListener('click', onOverlayTap);
 
-    // 1. Fonts & core images (15%)
     (function loadCoreAssets() {
       var doneCount = 0;
       var total = 2;
@@ -814,7 +792,6 @@
       }
     })();
 
-    // 2. Live Firebase RTDB snapshot (25%)
     (function waitRtdb() {
       if (global.btDashboardDataReady) {
         progress.rtdb = 100;
@@ -835,12 +812,10 @@
       setTimeout(onReady, 5500);
     })();
 
-    // 3. On desktop prepare 3D WebGL in parallel; on mobile wait until Fenrir WASM loads to keep peak RAM low
     if (!isMobile) {
       ensureBuddyPrepared();
     }
 
-    // 4. Kokoro-82M Fenrir Voice Engine + Pre-Synthesize Daily Brief Lead inside Preloader (45%)
     (function waitVoice() {
       if (!companion || !companion.voice || typeof companion.onVoiceStatus !== 'function') {
         progress.voice = 100;
@@ -866,7 +841,6 @@
           if (unsub) { unsub(); unsub = null; }
           if (prewarmingBrief) return;
           prewarmingBrief = true;
-          // Pre-synthesize the opening chunk of today's saved Daily Brief inside the preloader so J talks in 0ms on entry
           var today = getLocalDateKey();
           var saved = readJsonStorage(getBriefStorageKey(), null);
           var leadText = (saved && saved.date === today && saved.text) ? saved.text : '';
@@ -888,7 +862,6 @@
           paint();
         }
       });
-      // Safety ceiling for ultra-slow mobile connections so the preloader never traps the user
       setTimeout(function () {
         if (progress.voice < 100) {
           if (unsub) { unsub(); unsub = null; }
@@ -927,7 +900,6 @@
     });
     global.btDashboardCompanion = companion;
 
-    // Wait for ALL assets (fonts, images, RTDB data, J 3D, and Kokoro Fenrir voice) before starting J
     runDashboardAssetPreloader(companion, function () {
       if (companion && !companion._dead) {
         companion.open({ greet: true });

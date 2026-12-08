@@ -1,25 +1,18 @@
-/* ==========================================================================
-   BusTracker WebTracker — Design System
-   Miracles UV Express Livery & Transit Map UI
-   Matching home.html and dashboard/style.css
-   ========================================================================== */
-
 :root {
-  /* BusTracker Signature Palette — Expressway Cobalt */
-  --ink: #0f1f38;          /* Express Navy */
-  --ink-soft: #475972;     /* Guardrail Steel */
+  --ink: #0f1f38;
+  --ink-soft: #475972;
   --ink-muted: #61738b;
-  --paper: #eef2f6;        /* Sky Mist paper */
+  --paper: #eef2f6;
   --paper-hi: #ffffff;
-  --signal: #c78e18;       /* Highway Reflector Gold */
-  --route-red: #d93a35;    /* Tail light red */
-  --route-green: #1f9d6b;  /* Online status green */
-  --route-blue: #2355b2;   /* Sign Cobalt */
-  --sky: #b6c7dc;          /* Overcast glass */
+  --signal: #c78e18;
+  --route-red: #d93a35;
+  --route-green: #1f9d6b;
+  --route-blue: #2355b2;
+  --sky: #b6c7dc;
   --tire: #3c4048;
   --hub: #c9ced6;
-  --dusk-blue: #889ab0;    /* Storm Fog */
-  --led: #ffb02e;          /* Digital amber */
+  --dusk-blue: #889ab0;
+  --led: #ffb02e;
   --led-bg: #0b1119;
   --line: rgba(15, 31, 56, 0.16);
   --livery: linear-gradient(to bottom, var(--signal) 0 56%, var(--route-blue) 56% 100%);
@@ -56,9 +49,6 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* --------------------------------------------------------------------------
-   App Wrapper & Layout
-   -------------------------------------------------------------------------- */
 .tracker-app {
   display: flex;
   flex-direction: column;
@@ -68,9 +58,6 @@ html, body {
   overflow: hidden;
 }
 
-/* --------------------------------------------------------------------------
-   Top Transit Header (Matches home.html and dashboard)
-   -------------------------------------------------------------------------- */
 .tracker-nav {
   display: flex;
   align-items: center;
@@ -128,7 +115,6 @@ html, body {
   text-transform: uppercase;
 }
 
-/* Center Telemetry & Mode Toggles */
 .nav-center-bar {
   display: flex;
   align-items: center;
@@ -173,7 +159,6 @@ html, body {
   background: var(--ink);
 }
 
-/* Right Nav Controls */
 .nav-right-bar {
   display: flex;
   align-items: center;
@@ -240,9 +225,6 @@ html, body {
   box-shadow: none;
 }
 
-/* --------------------------------------------------------------------------
-   Main Interactive Map Stage
-   -------------------------------------------------------------------------- */
 .map-stage-container {
   position: relative;
   flex: 1;
@@ -257,7 +239,6 @@ html, body {
   background: #e5ebf2;
 }
 
-/* Floating Status Pills over Map */
 .map-status-overlay {
   position: absolute;
   top: 1rem;
@@ -310,7 +291,6 @@ html, body {
   font-size: 0.8rem;
 }
 
-/* Quick Map Controls (Top Right) */
 .map-quick-controls {
   position: absolute;
   top: 1rem;
@@ -348,9 +328,6 @@ html, body {
   box-shadow: none;
 }
 
-/* --------------------------------------------------------------------------
-   Custom Leaflet Bus Markers (Miracles UV Express)
-   -------------------------------------------------------------------------- */
 .bus-marker-wrapper {
   position: absolute;
   top: 0;
@@ -402,7 +379,6 @@ html, body {
   white-space: nowrap;
 }
 
-/* User Location Pulse Marker */
 .user-location-marker {
   width: 1.6rem;
   height: 1.6rem;
@@ -442,7 +418,6 @@ html, body {
   100% { transform: scale(2.4); opacity: 0; }
 }
 
-/* Stop Marker */
 .stop-marker-node {
   width: 1rem;
   height: 1rem;
@@ -452,9 +427,6 @@ html, body {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-/* --------------------------------------------------------------------------
-   Custom Tactile MapLibre & Leaflet Popup Card
-   -------------------------------------------------------------------------- */
 .maplibregl-popup-content,
 .leaflet-popup-content-wrapper {
   padding: 0 !important;
@@ -544,9 +516,6 @@ html, body {
   color: var(--ink-muted);
 }
 
-/* --------------------------------------------------------------------------
-   Passenger Bottom Drawer (Mobile & Desktop details)
-   -------------------------------------------------------------------------- */
 .passenger-bottom-drawer {
   position: absolute;
   bottom: 1.25rem;
@@ -642,9 +611,6 @@ html, body {
   color: var(--ink-soft);
 }
 
-/* --------------------------------------------------------------------------
-   Owner / Admin Layout & Side Panel
-   -------------------------------------------------------------------------- */
 .admin-layout {
   display: flex;
   width: 100vw;
@@ -713,7 +679,6 @@ html, body {
   margin-top: 0.25rem;
 }
 
-/* Fleet Roster */
 .fleet-roster-title {
   padding: 0.6rem 1.25rem 0.3rem;
   font-size: 0.75rem;
@@ -799,9 +764,6 @@ html, body {
   position: relative;
 }
 
-/* --------------------------------------------------------------------------
-   Mobile Responsive Adjustments
-   -------------------------------------------------------------------------- */
 @media (max-width: 48rem) {
   .nav-center-bar {
     display: none;
@@ -834,9 +796,6 @@ html, body {
   }
 }
 
-/* ==========================================================================
-   HOME.HTML UNIFIED SWISS TRANSIT EDITORIAL UI (Passenger Live Map)
-   ========================================================================== */
 html:has(body.driver-editorial) {
   height: auto;
   min-height: 100%;
@@ -955,7 +914,6 @@ body.driver-editorial {
   background: linear-gradient(180deg, rgba(238, 242, 246, 0.72) 0%, transparent 100%);
 }
 
-/* Monochrome Architectural Controls */
 .bt-editorial-track .map-quick-controls {
   top: calc(64px + 1.15rem);
   right: 2.5rem;
@@ -988,7 +946,6 @@ body.driver-editorial {
   box-shadow: 0 3px 10px rgba(15, 31, 56, 0.1);
 }
 
-/* Blue "You are here" Marker Matching home.html */
 .bt-editorial-track .user-location-marker {
   width: 22px;
   height: 22px;
@@ -1034,7 +991,6 @@ body.driver-editorial {
   border: 1.5px solid var(--route-blue);
 }
 
-/* Refined Architectural Bus Markers & Popups */
 .bt-editorial-track .bus-marker-bubble {
   background: transparent;
   border: none;
@@ -1070,7 +1026,6 @@ body.driver-editorial {
   border-radius: 2px;
 }
 
-/* Bottom-Center Peek Pill & Expandable Fleet Tray */
 .bt-editorial-track .passenger-bottom-drawer {
   position: absolute;
   left: 50%;

@@ -19,8 +19,6 @@
     [6, 26, 48, 70]
   ];
 
-  // ISO/IEC 18004 EC Level M tables for Versions 1..15:
-  // [version, dataCodewords, ecPerBlock, g1Blocks, g1DataCw, g2Blocks, g2DataCw]
   const VERSION_M_SPECS = [
     [1, 16, 10, 1, 16, 0, 0],
     [2, 28, 16, 1, 28, 0, 0],
@@ -183,7 +181,6 @@
       if (!isFunc[i][6]) setFunc(i, 6, dark);
     }
 
-    // Dark module & reserve format info areas
     setFunc(size - 8, 8, 1);
     for (let i = 0; i <= 8; i++) {
       if (i !== 6) {
@@ -198,7 +195,6 @@
       if (!isFunc[i][8]) setFunc(i, 8, 0);
     }
 
-    // Reserve version info areas for v >= 7
     if (version >= 7) {
       const vBits = bchVersionBits(version);
       for (let i = 0; i < 18; i++) {
@@ -214,7 +210,6 @@
   }
 
   function applyFormatBits(modules, size, maskPattern) {
-    // EC Level M indicator is 00 (binary 0)
     const fmt = bchFormatBits(0, maskPattern);
     for (let i = 0; i <= 5; i++) modules[8][i] = (fmt >>> (14 - i)) & 1;
     modules[8][7] = (fmt >>> 8) & 1;
@@ -243,7 +238,6 @@
 
   function penaltyScore(modules, size) {
     let penalty = 0;
-    // Rule 1: adjacent runs >= 5
     for (let r = 0; r < size; r++) {
       let runLen = 1;
       for (let c = 1; c < size; c++) {
@@ -268,7 +262,6 @@
       }
       if (runLen >= 5) penalty += 3 + (runLen - 5);
     }
-    // Rule 2: 2x2 blocks
     for (let r = 0; r < size - 1; r++) {
       for (let c = 0; c < size - 1; c++) {
         const v = modules[r][c];
@@ -277,7 +270,6 @@
         }
       }
     }
-    // Rule 3: finder-like 1:1:3:1:1 patterns
     function checkFinderRun(line) {
       const len = line.length;
       for (let i = 0; i <= len - 11; i++) {
@@ -297,7 +289,6 @@
       for (let r = 0; r < size; r++) col[r] = modules[r][c];
       checkFinderRun(col);
     }
-    // Rule 4: dark ratio balance
     let dark = 0;
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) dark += modules[r][c];

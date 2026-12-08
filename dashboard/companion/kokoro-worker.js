@@ -1,14 +1,3 @@
-/* ==========================================================================
-   BusTracker AI Companion — Dedicated Kokoro-82M Web Worker (Voice: Fenrir)
-   - Permanently locked to Kokoro 'am_fenrir' (100% free, zero quota forever)
-   - Desktop w/ WebGPU: uses WebGPU-patched Kokoro-82M ONNX (fixes ORT #29807
-     ConvTranspose mosquito-buzz bug on Windows/AMD/Intel GPUs)
-   - Mobile / Android / Fallback: official q8 on WASM (~88 MB, cached once)
-     with lightweight am_fenrir.bin pre-cache (skips heavy warmup spike on phones)
-   - Voice Optimizer: trims leading/trailing Kokoro silence for crisp gapless
-     flow + gentle volume normalization for clear phone & PC speaker playback
-   ========================================================================== */
-
 const KOKORO_MODULE_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
 const WEBGPU_MODEL_ID = 'echo-dust/kokoro-82m';
 const WASM_MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -41,7 +30,6 @@ async function detectWebGpu(isMobile) {
   }
 }
 
-// Detect ORT WebGPU ConvTranspose distortion (peaks > 2.5, NaN/Inf, or square-wave buzz)
 function inspectPcm(samples) {
   const len = samples ? samples.length : 0;
   if (len < 120) return { ok: false, reason: 'empty' };
@@ -65,7 +53,6 @@ function inspectPcm(samples) {
   return { ok: true, peak };
 }
 
-// Trim excess leading/trailing silence + smooth fade + clear speaker volume normalization
 function optimizePcm(src, sampleRate) {
   const len = src ? src.length : 0;
   if (!len) return new Float32Array(0);
@@ -76,7 +63,6 @@ function optimizePcm(src, sampleRate) {
   let end = len - 1;
   while (end > start && Math.abs(src[end]) < thresh) end--;
 
-  // Keep a tight 18ms lead and 40ms natural tail breath for rapid sentence transitions
   const padLead = Math.round(sr * 0.018);
   const padTail = Math.round(sr * 0.040);
   start = Math.max(0, start - padLead);
@@ -97,7 +83,6 @@ function optimizePcm(src, sampleRate) {
     if (a > peak) peak = a;
   }
 
-  // Gently boost quiet outputs up to 0.88 peak (max 1.8x gain) so Fenrir sounds clear on phone speakers
   const gain = peak > 0.02 ? Math.min(1.8, 0.88 / peak) : 1.0;
   const fadeSamples = Math.min(Math.round(sr * 0.008), Math.floor(outLen / 4));
   for (let i = 0; i < outLen; i++) {
@@ -153,7 +138,6 @@ async function purgeBrokenWebGpuCache() {
   } catch (_) {}
 }
 
-// Pre-cache am_fenrir.bin (522 KB) in kokoro-voices cache without triggering a heavy inference spike on mobile
 async function precacheFenrirVoiceBin() {
   try {
     if (typeof caches === 'undefined') return;
@@ -217,7 +201,6 @@ async function ensureLoaded(isMobile) {
       device: 'wasm',
       progress_callback: makeProgressTracker(92),
     });
-    // Warm up ONNX WASM JIT arenas + espeak-ng inside the preloader so first live speech has zero cold-JIT lag
     postStatus('loading', { progress: 96, message: 'Warming up Fenrir voice…' });
     await loadedWasm.generate('Hi.', { voice: LOCKED_VOICE, speed: 1.06 });
     tts = loadedWasm;

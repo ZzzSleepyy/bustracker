@@ -1,7 +1,3 @@
-// ==========================================================================
-// BusTracker WebTracker — Firebase Shared Configuration
-// ==========================================================================
-
 const firebaseConfig = {
     apiKey: "AIzaSyCydvGjdz6CajAzzuwAbCK6zh6n5OgSGE0",
     authDomain: "bustracker-ade78.firebaseapp.com",
@@ -9,31 +5,25 @@ const firebaseConfig = {
     storageBucket: "bustracker-ade78.firebasestorage.app",
     messagingSenderId: "36188089619",
     appId: "1:36188089619:web:8bdfe334927f2612883ee6",
-    // Primary Realtime Database URL (Singapore - asia-southeast1)
     databaseURL: "https://bustracker-ade78-default-rtdb.asia-southeast1.firebasedatabase.app"
 };
 
-// REST Polling Endpoint for Passenger View (5-second HTTP polling)
-// Keeps database connections at 0 while supporting unlimited passengers
 const RTDB_REST_URL = `${firebaseConfig.databaseURL}/buses.json`;
 const RTDB_SCHEDULE_REST_URL = `${firebaseConfig.databaseURL}/trackingSchedule.json`;
 
-// OpenFreeMap Free Vector Styles (100% Free Open Source, Zero API Keys Ever)
 const MAP_STYLES = {
-    liberty: "https://tiles.openfreemap.org/styles/liberty",   // Vibrant, crisp transit vector map
-    positron: "https://tiles.openfreemap.org/styles/positron", // Ultra-clean minimalist light theme
-    bright: "https://tiles.openfreemap.org/styles/bright"      // High contrast crisp streets
+    liberty: "https://tiles.openfreemap.org/styles/liberty",
+    positron: "https://tiles.openfreemap.org/styles/positron",
+    bright: "https://tiles.openfreemap.org/styles/bright"
 };
 
-// Default Map Center [Longitude, Latitude] for MapLibre GL
-const ROUTE_CENTER_LNG_LAT = [120.9794, 14.5839]; 
+const ROUTE_CENTER_LNG_LAT = [120.9794, 14.5839];
 const DEFAULT_ZOOM = 13.2;
 
-// Preset Route Waypoints (Route 01: Batman StarExpress & Route 02: Coastal Express)
 const PRESET_ROUTES = {
     "route_01": {
         name: "Route 01 · Batman StarExpress",
-        color: "#f26a1b", // Miracles Signal Orange
+        color: "#f26a1b",
         stops: [
             { name: "Terminal A (North Hub)", coords: [120.9842, 14.5995] },
             { name: "City Center Stop", coords: [120.9794, 14.5839] },
@@ -52,7 +42,7 @@ const PRESET_ROUTES = {
     },
     "route_02": {
         name: "Route 02 · Coastal UV Express",
-        color: "#3a6fcf", // Miracles Route Blue
+        color: "#3a6fcf",
         stops: [
             { name: "Bay Terminal", coords: [120.9820, 14.5350] },
             { name: "Crossroads Station", coords: [121.0020, 14.5600] },
@@ -68,12 +58,10 @@ const PRESET_ROUTES = {
     }
 };
 
-// Real Fleet Storage - Returns empty object when no buses are online
 function getMockFleetData() {
     return {};
 }
 
-// Shared GPS quality filter, anti-teleport guard & smooth marker interpolation
 function btHaversineMeters(lngLatA, lngLatB) {
     if (!lngLatA || !lngLatB) return Infinity;
     const toRad = (deg) => (deg * Math.PI) / 180;

@@ -3134,7 +3134,6 @@ class _BusTrackerWeaveLogo extends StatelessWidget {
     final double tHeight =
         tBoxes.isNotEmpty ? (tBoxes.first.bottom - tBoxes.first.top) : totalH;
 
-    // Standard Compact proportion scaled dynamically to rendered text height
     final double pinW = tHeight * 0.86;
     final double pinH = tHeight * 1.05;
 
@@ -3142,7 +3141,6 @@ class _BusTrackerWeaveLogo extends StatelessWidget {
     final double anchorY = tTop + (tHeight * 0.48);
     final double clipX = (sRight + tLeft) / 2;
 
-    // Pop-out spring interpolation (originates behind 'T', settles at -20 deg in front of 's')
     final double popT = pinPopValue;
     final double pinScale = ui.lerpDouble(0.18, 1.0, popT)!.clamp(0.05, 1.15);
     final double angleDeg = ui.lerpDouble(4.0, -20.0, popT)!;
@@ -3156,7 +3154,6 @@ class _BusTrackerWeaveLogo extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Layer 1 (Back): Single semantic Text('BusTracker') — 'Bus' sits behind the pin
           Text(
             'BusTracker',
             style: resolvedBase,
@@ -3165,7 +3162,6 @@ class _BusTrackerWeaveLogo extends StatelessWidget {
             softWrap: false,
           ),
 
-          // Layer 2 (Middle): Tilted -20 deg Cobalt GPS Pin (in front of 's', behind 'T')
           Positioned(
             left: seamX + shiftX,
             top: anchorY + shiftY,
@@ -3187,7 +3183,6 @@ class _BusTrackerWeaveLogo extends StatelessWidget {
             ),
           ),
 
-          // Layer 3 (Front): 'Tracker' painted over the tucked right edge of the pin
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
@@ -3249,7 +3244,6 @@ class _CobaltGpsPinPainter extends CustomPainter {
       )
       ..close();
 
-    // Soft depth shadow cast onto 's' behind the pin
     canvas.save();
     canvas.translate(-2.0 * sx, 4.0 * sy);
     canvas.drawPath(
@@ -3260,7 +3254,6 @@ class _CobaltGpsPinPainter extends CustomPainter {
     );
     canvas.restore();
 
-    // Cobalt gradient fill
     final fillShader = ui.Gradient.linear(
       Offset.zero,
       Offset(size.width, size.height),
@@ -3268,7 +3261,6 @@ class _CobaltGpsPinPainter extends CustomPainter {
     );
     canvas.drawPath(path, Paint()..shader = fillShader);
 
-    // Subtle crisp ice-blue rim
     canvas.drawPath(
       path,
       Paint()
@@ -3277,7 +3269,6 @@ class _CobaltGpsPinPainter extends CustomPainter {
         ..color = const Color(0xA6BFDBFE),
     );
 
-    // Minimalist inner GPS core
     final center = Offset(23.0 * sx, 20.5 * sy);
     final avgScale = (sx + sy) / 2;
     canvas.drawCircle(

@@ -1,11 +1,3 @@
-// ==========================================================================
-// BusTracker WebTracker — Owner & Live Fleet Telemetry Logic (admin.js)
-// 100% Free Open-Source Vector Map Engine: MapLibre GL JS + OpenFreeMap
-// Firebase Realtime Database WebSocket SDK (Instant 8-Bus Telemetry)
-// Multi-Channel Synchronization: WebSockets + BroadcastChannel + LocalStorage
-// Cloud Firestore Real-Time Listener (Daily Ticket Collections)
-// ==========================================================================
-
 let adminMap;
 let adminMarkers = {};
 let adminBusTrackState = {};
@@ -50,7 +42,6 @@ function escHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// 1. Initialize Firebase Services
 function initFirebase() {
     if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
@@ -68,7 +59,6 @@ function initFirebase() {
     }
 }
 
-// 2. Initialize MapLibre GL Map for Admin
 function initAdminMap() {
     adminMap = new maplibregl.Map({
         container: 'adminMap',
@@ -85,8 +75,7 @@ function initAdminMap() {
 
     adminMap.on('load', () => {
         isAdminMapLoaded = true;
-        
-        // Read local storage data immediately
+
         readAdminLocalData();
 
         if (pendingAdminData) {
@@ -96,7 +85,6 @@ function initAdminMap() {
     });
 }
 
-// Read local data fallback
 function readAdminLocalData() {
     try {
         const localRaw = localStorage.getItem('bt_live_buses');
@@ -118,7 +106,6 @@ function readAdminLocalData() {
     } catch (e) {}
 }
 
-// 3. Setup Multi-Channel Listeners (BroadcastChannel + LocalStorage)
 try {
     const syncChannel = new BroadcastChannel('bustracker_channel');
     syncChannel.onmessage = (event) => {
@@ -147,7 +134,6 @@ window.addEventListener('storage', (event) => {
     }
 });
 
-// 4. Setup Firebase Realtime Database WebSockets
 function setupRealtimeDatabaseListener() {
     const wsIndicator = document.getElementById('adminWsIndicator');
     const wsStatus = document.getElementById('adminWsStatus');
@@ -165,7 +151,6 @@ function setupRealtimeDatabaseListener() {
         }
     });
 
-    // Connection State Listener
     rtdb.ref('.info/connected').on('value', (snap) => {
         if (snap.val() === true) {
             if (wsIndicator) wsIndicator.className = 'telemetry-indicator';
@@ -176,7 +161,6 @@ function setupRealtimeDatabaseListener() {
         }
     });
 
-    // Live Fleet Listener (All 8 Buses)
     rtdb.ref('buses').on('value', (snapshot) => {
         const cloudData = snapshot.val() || {};
         activeBusesData = Object.assign({}, cloudData);
@@ -192,7 +176,6 @@ function setupRealtimeDatabaseListener() {
     });
 }
 
-// 5. Render Fleet Markers & Side Panel Roster
 function renderFleet(buses) {
     const fleetListEl = document.getElementById('adminFleetList');
     const now = Date.now();
@@ -237,7 +220,6 @@ function renderFleet(buses) {
             </div>
         `;
 
-        // Update Map Marker only if bus is actively online with clean filtered coordinates
         const lngLat = isOnline ? btResolveFilteredBusCoords(adminBusTrackState, busKey, bus, now) : null;
         if (isOnline && lngLat) {
             activeCoordsList.push(lngLat);
@@ -265,7 +247,6 @@ function renderFleet(buses) {
                 item.data = bus;
             }
         } else {
-            // Remove offline marker from map
             if (adminMarkers[busKey]) {
                 if (adminMarkers[busKey].rafId) cancelAnimationFrame(adminMarkers[busKey].rafId);
                 adminMarkers[busKey].marker.remove();
@@ -286,7 +267,6 @@ function renderFleet(buses) {
         }
     }
 
-    // Auto-center on first active bus if admin hasn't zoomed
     if (!hasAdminAutoCentered && activeCoordsList.length > 0 && adminMap) {
         if (activeCoordsList.length === 1) {
             adminMap.flyTo({ center: activeCoordsList[0], zoom: 15.5, duration: 1200 });
@@ -299,7 +279,6 @@ function renderFleet(buses) {
     }
 }
 
-// 6. Create DOM Marker
 function createAdminBusMarkerElement(bus, defaultNum) {
     const el = document.createElement('div');
     el.className = 'bus-marker-wrapper';
@@ -329,7 +308,6 @@ function updateAdminBusMarkerElement(el, bus) {
     }
 }
 
-// 7. Focus On Selected Bus
 function focusAdminBus(busKey, ensurePopupOpen = true) {
     document.querySelectorAll('.fleet-bus-row').forEach(r => r.classList.remove('active'));
     document.getElementById(`row-${busKey}`)?.classList.add('active');
@@ -357,7 +335,6 @@ function focusAdminBus(busKey, ensurePopupOpen = true) {
 }
 window.focusAdminBus = focusAdminBus;
 
-// 8. Setup Cloud Firestore Real-Time Listener (Daily Ticket Collections)
 function setupFirestoreTicketListener() {
     if (!firestore) return;
 
@@ -381,7 +358,6 @@ function setupFirestoreTicketListener() {
                 }
             });
 
-            // Update KPI cards
             const kpiRev = document.getElementById('kpiTotalRevenue');
             const kpiRevSub = document.getElementById('kpiRevenueSub');
             const kpiPax = document.getElementById('kpiTotalPassengers');
@@ -392,7 +368,6 @@ function setupFirestoreTicketListener() {
             if (kpiPax) kpiPax.textContent = totalPassengers;
             if (kpiDisc) kpiDisc.textContent = totalDiscounts;
 
-            // Render 4 most recent tickets
             const docsArray = [];
             snapshot.forEach(d => docsArray.push(d.data()));
             docsArray.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -419,7 +394,6 @@ function setupFirestoreTicketListener() {
         });
 }
 
-// 9. Quick Map Controls
 const bindAdminFitButton = (id) => {
     document.getElementById(id)?.addEventListener('click', () => {
         const coords = Object.values(adminMarkers).map(b => b.currentLngLat || [Number(b.data.lng), Number(b.data.lat)]);
@@ -434,7 +408,6 @@ const bindAdminFitButton = (id) => {
 bindAdminFitButton('adminFitBounds');
 bindAdminFitButton('btnAdminFitBounds');
 
-// Boot (Fail-closed Owner / System Admin gate)
 window.addEventListener('DOMContentLoaded', () => {
     initFirebase();
     const splashEl = document.getElementById('adminAuthSplash');

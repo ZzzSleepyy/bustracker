@@ -1,11 +1,3 @@
-/* ==========================================================================
-   BusTracker AI Dashboard Companion — Cloudflare Worker Bridge
-   Chat Brain : Fast Gemini Flash with automatic 503/429 multi-model failover
-                (gemini-3.5-flash-lite -> gemini-3.5-flash -> gemini-3.6-flash -> gemini-3.1-flash-lite)
-   Voice      : Handled 100% client-side via Kokoro-82M Fenrir Web Worker
-   Secrets    : GEMINI_API_KEY (encrypted Cloudflare Worker Secret)
-   ========================================================================== */
-
 const LIMITS = {
   messages: 20,
   chars: 4000,
@@ -186,7 +178,7 @@ async function handleChat(request, origin, env) {
       } catch {
         detail = errText;
       }
-    } catch { /* ignore */ }
+    } catch {  }
     const hint = status === 401 || status === 403
       ? ' Check your GEMINI_API_KEY secret.'
       : (status === 429 ? ' Rate limit reached — wait a moment and try again.' : '');
@@ -221,7 +213,7 @@ async function handleChat(request, origin, env) {
             }
           }
         }
-      } catch { /* ignore partial lines */ }
+      } catch {  }
     };
 
     try {
@@ -250,9 +242,9 @@ async function handleChat(request, origin, env) {
         await writer.write(
           encoder.encode(JSON.stringify({ error: String(err?.message || err).slice(0, 240) }) + '\n')
         );
-      } catch { /* closed */ }
+      } catch {  }
     } finally {
-      try { await writer.close(); } catch { /* ignore */ }
+      try { await writer.close(); } catch {  }
     }
   };
 

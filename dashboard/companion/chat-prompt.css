@@ -1,9 +1,3 @@
-/* ==========================================================================
-   BUSTRACKER AI DASHBOARD COMPANION — LIGHT MODE EDITORIAL THEME
-   Synced with dashboard/style.css (#EEF2F6 · #FFFFFF · #0F1F38 · #2355B2)
-   All selectors scoped under .cp- to avoid collisions with dashboard styles.
-   ========================================================================== */
-
 .cp {
   --cp-blue-1: #A9DBFF;
   --cp-blue-2: #5AA9FF;
@@ -12,7 +6,6 @@
   --cp-blue-5: #0F1F38;
   --cp-focus: rgba(35, 85, 178, 0.45);
 
-  /* Light Mode Surfaces & Architectural Borders */
   --cp-bar-bg: #FFFFFF;
   --cp-edge: #CDD7E3;
   --cp-btn-bg: #F6F8FC;
@@ -32,7 +25,6 @@
   font-family: var(--font-display, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
 }
 
-/* ------------------------------------------------------------ 3D Pop-Up Stage */
 .cp-stage {
   position: absolute;
   bottom: 100%;
@@ -63,7 +55,6 @@
   transition: transform 0.66s cubic-bezier(0.34, 1.5, 0.64, 1) 0.12s;
 }
 
-/* ------------------------------------------------------------ Light Mode Dock */
 .cp-dock {
   position: relative;
   z-index: 1;
@@ -126,7 +117,6 @@
   outline-offset: 2px;
 }
 
-/* Light Architectural Action Buttons */
 .cp-send,
 .cp-talk {
   flex: none;
@@ -180,7 +170,6 @@
   color: #FFFFFF;
 }
 
-/* Active Companion Button (Sign Cobalt in Light Mode) */
 .cp-talk[aria-pressed="true"],
 .cp-talk[aria-pressed="true"]:hover {
   background: var(--cp-blue-3);
@@ -188,7 +177,6 @@
   color: #FFFFFF;
 }
 
-/* ------------------------------------------------------------ Head Chat-Bubble Button (PC & Mobile) */
 .cp-head-trigger {
   display: inline-flex;
   position: absolute;
@@ -302,7 +290,6 @@
   animation-delay: 0.3s;
 }
 
-/* ------------------------------------------------------------ Speech Bubble (Expandable on J's Head) */
 .cp-bubble {
   position: absolute;
   left: 50%;
@@ -334,7 +321,6 @@
     box-shadow 0.22s ease;
 }
 
-/* Pointer tail anchored directly above J's head */
 .cp-bubble::after {
   content: "";
   position: absolute;
@@ -439,7 +425,6 @@
   vertical-align: 1px;
 }
 
-/* Thinking Dots */
 .cp-dots {
   display: none;
   gap: 5px;
@@ -471,7 +456,6 @@
   50% { transform: translateY(-5px); opacity: 1; }
 }
 
-/* ------------------------------------------------------------ Attached Tools Strip */
 .cp-tools {
   display: flex;
   align-items: center;
@@ -493,7 +477,6 @@
   color: var(--cp-muted);
 }
 
-/* Seamless Light-Mode Inside Curve Connector */
 .cp-tools::after {
   content: "";
   position: absolute;
@@ -622,7 +605,6 @@
   transform: translateX(12px);
 }
 
-/* ------------------------------------------------------------ Guided Spotlight & Pointer Pill */
 .cp-guide-target {
   position: relative;
   z-index: 6;
@@ -752,7 +734,6 @@
   color: var(--cp-muted);
 }
 
-/* Daily Insights Quick Button in Tool Strip */
 .cp-brief-btn {
   display: inline-flex;
   align-items: center;
@@ -785,7 +766,6 @@
   flex: none;
 }
 
-/* Bubble Header Chip & Expand/Collapse Button */
 .cp-brief-chip {
   display: inline-flex;
   align-items: center;
@@ -854,7 +834,6 @@
   flex: none;
 }
 
-/* Screen-reader only */
 .cp-sr {
   position: absolute;
   width: 1px;
@@ -867,7 +846,6 @@
   border: 0;
 }
 
-/* ------------------------------------------------------------ Mobile & Android Screens */
 @media (max-width: 720px) {
   .cp.is-open.is-bubble-open .cp-bubble:not([hidden]) {
     width: calc(100vw - 16px);
@@ -945,7 +923,6 @@
   }
 }
 
-/* ------------------------------------------------------------ Calm Motion */
 @media (prefers-reduced-motion: reduce) {
   .cp-buddy,
   .cp.is-open .cp-buddy {

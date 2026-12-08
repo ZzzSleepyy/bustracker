@@ -5,22 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>BusTracker | Passenger Live Map</title>
 
-  <!-- Google Fonts matching home.html & dashboard -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 
-  <!-- MapLibre GL JS (100% Free Open-Source Vector Map Engine, Zero API Keys) -->
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
-  <!-- Design System CSS (Synced with home.html Editorial UI) -->
   <link rel="stylesheet" href="/webtracker/style.css?v=10">
 </head>
 <body class="bt-editorial-track">
 
   <div class="tracker-app">
-    <!-- Edge-to-Edge Frosted Navigation Bar (Matching home.html) -->
     <header class="nav-wrap" role="banner">
       <nav class="top-nav" aria-label="Primary navigation">
         <div class="nav-left">
@@ -35,12 +31,10 @@
       </nav>
     </header>
 
-    <!-- Full-Viewport Interactive Map Stage -->
     <main class="map-stage-container" role="main">
       <div id="map"></div>
       <div class="map-top-feather" aria-hidden="true"></div>
 
-      <!-- Monochrome Architectural Map Controls -->
       <div class="map-quick-controls">
         <button class="map-control-btn" id="btnToggleStyle" title="Toggle Minimal / Street Map" aria-label="Toggle map style" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
@@ -65,7 +59,6 @@
         </button>
       </div>
 
-      <!-- Bottom-Center Peek Pill & Expandable Fleet Tray -->
       <div class="passenger-bottom-drawer" id="passengerDrawer">
         <div class="fleet-peek-surface">
           <button
@@ -90,7 +83,6 @@
           <div class="fleet-peek-tray" id="fleetPeekTray">
             <div class="fleet-peek-tray-inner">
               <div class="drawer-grid" id="busDrawerList">
-                <!-- Dynamic Bus Items populated by JavaScript -->
               </div>
             </div>
           </div>
@@ -99,10 +91,8 @@
     </main>
   </div>
 
-  <!-- Shared Configuration -->
   <script src="/webtracker/firebase-config.js?v=4"></script>
 
-  <!-- Passenger View Logic (MapLibre GL + OpenFreeMap Vector Tiles) -->
   <script src="/webtracker/app.js?v=18"></script>
 </body>
 </html>

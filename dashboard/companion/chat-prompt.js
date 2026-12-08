@@ -1,9 +1,3 @@
-/* BusTracker Dashboard AI Companion Prompt (chat-prompt.js)
- * - Fast Gemini Flash streaming (3.5 Flash Lite / 3.5 Flash / 3.6 Flash + automatic 503 failover)
- * - 100% Free, Zero-Quota On-Device Neural Voice: Permanently locked to Kokoro-82M 'Fenrir' (am_fenrir)
- *   running in a dedicated background Web Worker (WebGPU fp32 on desktop -> WASM q8 on mobile/fallback)
- * - Default Voice ON & Companion J auto-open on dashboard load
- */
 (function (global) {
   'use strict';
 
@@ -31,7 +25,7 @@
   var count = 0;
 
   function store(key, value) {
-    try { if (value === undefined) return global.localStorage.getItem(key); global.localStorage.setItem(key, value); } catch (e) { /* storage blocked */ }
+    try { if (value === undefined) return global.localStorage.getItem(key); global.localStorage.setItem(key, value); } catch (e) {  }
     return null;
   }
   function escapeHtml(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -64,7 +58,6 @@
     return out;
   }
 
-  // Progressive chunk splitter: starts with a tiny 2-5 word micro-lead so mobile WASM speaks in ~1.5s instead of 15s
   function progressiveSpeechPieces(text, isMobile) {
     var out = [];
     var s = String(text || '').replace(/\s+/g, ' ').trim();
@@ -80,18 +73,15 @@
       }
       var part = s.slice(0, max);
       var cut = -1;
-      // 1. Prefer sentence boundary (. ! ?)
       var sentMatch = part.search(/[.!?]\s/);
       if (sentMatch >= 6) {
         cut = sentMatch + 1;
       } else {
-        // 2. Prefer clause boundary (, ; : — -)
         var clauseMatch = part.search(/[,;:\u2014-]\s/);
         if (clauseMatch >= 8) {
           cut = clauseMatch + 1;
         }
       }
-      // 3. Fall back to clean word boundary so lead chunk stays short and fast on mobile CPU
       if (cut < 0) {
         var lastSpace = part.lastIndexOf(' ');
         cut = lastSpace >= 10 ? lastSpace : max;
@@ -142,7 +132,6 @@
     return new Blob([buf], { type: 'audio/wav' });
   }
 
-  // ------------------------------------------------------------ chat prompt
   function ChatPrompt(container, options) {
     if (!container) throw new Error('CompanionChat.create needs a page element to put the chat prompt in.');
     options = options || {};
@@ -234,7 +223,6 @@
     this._audioPlaying = false;
     this._audioCtx = null;
     this._activeSource = null;
-    // Attach <audio> directly to the DOM (Android Chrome & iOS Safari handle DOM-mounted audio elements far more reliably)
     this._audioEl = document.createElement('audio');
     this._audioEl.preload = 'auto';
     this._audioEl.playsInline = true;
@@ -284,11 +272,9 @@
     }
 
     var self = this;
-    // Unlock mobile Web Audio & HTMLAudio and immediately resume any autoplay-paused briefing on the first gesture
     this._onFirstGesture = function () {
       self._hasUserGesture = true;
       var hasQueuedPaused = Boolean(self._autoplayPaused && self.voice && self._audioQueue.length && self.isOpen);
-      // Avoid clobbering HTMLAudioElement with SILENT_WAV when we are about to play a queued Fenrir clip immediately
       self.unlockAudio({ skipHtmlPrime: hasQueuedPaused });
       if (hasQueuedPaused) {
         self._autoplayPaused = false;
@@ -300,7 +286,6 @@
         self._drainAudioQueue();
       }
       var ctxReady = Boolean(self._audioCtx && self._audioCtx.state === 'running');
-      // Keep gesture listener alive until Fenrir is ready AND AudioContext is running so mobile never loses audio unlock
       if (self._audioUnlocked && ctxReady && !self._autoplayPaused && self._kokoroState === 'ready') {
         document.removeEventListener('touchend', self._onFirstGesture, true);
         document.removeEventListener('pointerdown', self._onFirstGesture, true);
@@ -313,7 +298,6 @@
     document.addEventListener('keydown', this._onFirstGesture, true);
     document.addEventListener('click', this._onFirstGesture, true);
 
-    // Re-arm gesture unlock if mobile OS suspends AudioContext while backgrounded
     this._onVisibility = function () {
       if (document.hidden || !self.voice) return;
       if (self._audioCtx && self._audioCtx.state === 'suspended') {
@@ -436,7 +420,6 @@
 
   ChatPrompt.prototype.unlockAudio = function (opts) {
     opts = opts || {};
-    // 1. Unlock Web Audio API AudioContext (gold standard on Android Chrome & iOS Safari)
     var AudioCtx = global.AudioContext || global.webkitAudioContext;
     if (AudioCtx) {
       try {
@@ -458,7 +441,6 @@
         if (this._audioCtx.state === 'suspended') {
           this._audioCtx.resume().catch(function () {});
         }
-        // Play a 1-sample silent buffer synchronously to open mobile audio hardware cleanly
         var silentBuf = this._audioCtx.createBuffer(1, 1, 22050);
         var src = this._audioCtx.createBufferSource();
         src.buffer = silentBuf;
@@ -467,7 +449,6 @@
       } catch (e) {}
     }
 
-    // 2. Also unlock HTMLAudioElement unmuted unless a real Fenrir clip is about to play synchronously
     if (opts.skipHtmlPrime || !this._audioEl || this._audioUnlocked) return;
     this._audioUnlocked = true;
     try {
@@ -532,7 +513,6 @@
 
   ChatPrompt.prototype.loadVoices = function () {
     var sel = this.el.voiceSel;
-    // Permanently locked strictly to Kokoro-82M Fenrir (am_fenrir) — never drifts to any other voice
     store('companion-voice', LOCKED_VOICE_ID);
     this.cloudVoices = DEFAULT_VOICES.slice();
     this.voices = [];
@@ -546,7 +526,6 @@
   };
 
   ChatPrompt.prototype.showVoicePick = function () {
-    // Locked to Kokoro Fenrir only — hide multi-voice dropdown so the voice can never change
     this.el.voicePick.hidden = true;
   };
 
@@ -668,7 +647,6 @@
         self._kokoroProgress = 100;
         self._kokoroMessage = 'Fenrir worker error';
         self._emitVoiceStatus();
-        // Release dead worker reference so the next speak() can respawn cleanly from cache (Android OOM recovery)
         if (self._kokoroWorker === worker) {
           try { worker.terminate(); } catch (e) {}
           self._kokoroWorker = null;
@@ -693,7 +671,6 @@
     }
   };
 
-  // Yield 3D WebGL rendering on mobile while waiting for the first Fenrir audio chunk so WASM gets 100% of phone CPU
   ChatPrompt.prototype._syncMobileCpuYield = function () {
     if (!this._isMobileDevice() || !this.buddy || !this.isOpen) return;
     var waitingForFirstClip = !this._audioPlaying && Object.keys(this._kokoroPending).length > 0;
@@ -748,7 +725,6 @@
     });
   };
 
-  // Pre-synthesize the opening chunk(s) of a text into _ttsCache during the Radar Preloader so J speaks in 0ms on entry
   ChatPrompt.prototype.preloadSpeech = function (text, opts) {
     opts = opts || {};
     var clean = cleanSpeechText(text);
@@ -758,7 +734,6 @@
     var count = Math.min(pieces.length, opts.maxChunks || 1);
     var gen = this._ttsGen;
     var self = this;
-    // Wait for piece 1 (and kick piece 2 in background) so first audio plays instantaneously
     var firstPromise = this._synthKokoro(pieces[0], gen).catch(function () {});
     if (count > 1 && pieces[1]) {
       firstPromise.then(function () {
@@ -831,7 +806,6 @@
               try { URL.revokeObjectURL(url); } catch (e) {}
               self._audioUrl = null;
             }
-            // Keep pre-synthesized Fenrir clip at front of queue and play automatically on first tap/gesture
             self._audioQueue.unshift(item);
             self._audioPlaying = false;
             self._autoplayPaused = true;
@@ -892,8 +866,6 @@
         try { self.buddy.resume(); } catch (e) {}
       }
 
-      // Zero-decode direct Web Audio playback ONLY when AudioContext is ALREADY 'running' synchronously.
-      // Never block on audioCtx.resume() here — on mobile Chrome/Safari, resume() without a live gesture hangs forever!
       if (self._audioCtx) {
         if (self._audioCtx.state === 'running') {
           try {
@@ -901,7 +873,6 @@
             return;
           } catch (e) {}
         } else if (self._audioCtx.state === 'suspended' && typeof self._audioCtx.resume === 'function') {
-          // Kick resume non-blocking in the background while immediately attempting HTMLAudio playback
           try { self._audioCtx.resume().catch(function () {}); } catch (e) {}
         }
       }
@@ -1213,7 +1184,6 @@
     });
   };
 
-  // Progressive Streaming Speech: dispatches a tiny 2-5 word micro-lead immediately on mobile so Fenrir speaks in ~1.5s
   ChatPrompt.prototype.queueStreamSpeech = function (flushAll) {
     var a = this.answer;
     if (!this.voice || !a) return;
@@ -1233,7 +1203,6 @@
       var cut = -1;
       var sentMatch = rest.search(/[.!?]\s|\n/);
       if (a.streamSpoken === 0) {
-        // Opening micro-lead: cut at first punctuation/clause (>= 6 chars) or 4-5 word boundary (~26-34 chars on mobile)
         if (sentMatch >= 6 && (!mobile || sentMatch <= 36)) {
           cut = sentMatch + 1;
         } else {

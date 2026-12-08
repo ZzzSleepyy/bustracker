@@ -1,10 +1,3 @@
-/* ==========================================================================
-   BUSTRACKER — TRANSIT FLEET OPERATING SYSTEM
-   Interactive Script & Dynamic Animated Transit Route Canvas (script.js)
-   Brand Palette: Expressway Cobalt (#EEF2F6 · #0F1F38 · #2355B2 · #C78E18)
-   ========================================================================== */
-
-// 1. Live Time Clock in Navigation
 (function setupNavClock() {
     const el = document.getElementById('navClock');
     if (!el) return;
@@ -17,7 +10,6 @@
     setInterval(tick, 10000);
 })();
 
-// 2. Top Scroll Progress Indicator
 (function setupScrollLine() {
     const line = document.getElementById('scrollProgressLine');
     if (!line) return;
@@ -30,8 +22,6 @@
     }, { passive: true });
 })();
 
-// 3. 3D Bus Scroll-Driven Canvas Engine (bus_side_to_top_30_frames)
-// Smooth scroll-interpolated rotation (Side Profile -> Top View) & slow zoom-out across Stops 1 to 3
 (function setupBusCanvas() {
     const canvas = document.getElementById('transitMeshCanvas');
     if (!canvas) return;
@@ -65,9 +55,6 @@
         mouse.targetY = e.clientY;
     });
 
-    // ----------------------------------------------------------------------
-    // 3D Bus Frame Preloader (bus_side_to_top_30_frames: frame_01 to frame_30)
-    // ----------------------------------------------------------------------
     const TOTAL_BUS_FRAMES = 30;
     const busFrames = [];
     let busFramesLoaded = 0;
@@ -112,23 +99,12 @@
     }
 
     function render() {
-        // Smooth lerp scroll & mouse
         scrollY += (targetScrollY - scrollY) * 0.08;
         mouse.x += (mouse.targetX - mouse.x) * 0.05;
         mouse.y += (mouse.targetY - mouse.y) * 0.05;
 
-        // Clear canvas
         ctx.clearRect(0, 0, width, height);
 
-        // ----------------------------------------------------------------------
-        // 3D Bus Scroll-Driven Frame Engine (bus_side_to_top_30_frames)
-        // 1. From Hero (scrollY=0) to Stop 1 (scrollY=solutionsTop):
-        //    Rotates from Side View (frame 01) to Top View (frame 30), and moves
-        //    from the right side to the middle.
-        //    At Stop 1 Section, it is ALREADY in Top View!
-        // 2. Across Stop 1 through Stop 3 (scrollY > solutionsTop):
-        //    Stays in Top View, and as you scroll down it ZOOMS OUT SLOWLY and GENTLY FADES.
-        // ----------------------------------------------------------------------
         const isDesktop = width > 1024;
         let targetBusFrameFloat = 0;
         let targetBusZoom = 1.0;
@@ -138,13 +114,11 @@
         let liveStageScreenCenterY = heroStageDocCenterY - window.scrollY;
         if (isDesktop) {
             if (scrollY <= solutionsTop) {
-                // Phase 1 (Desktop): Rotating from Side Profile to Top View on the way to Stop 1
                 rotationPct = Math.min(1, Math.max(0, scrollY / Math.max(1, solutionsTop)));
                 targetBusFrameFloat = rotationPct * (TOTAL_BUS_FRAMES - 1);
                 targetBusZoom = 1.0;
                 targetBusAlpha = 1.0;
             } else {
-                // Phase 2 (Desktop): Across Stop 1 through Stop 3 in middle window
                 rotationPct = 1.0;
                 targetBusFrameFloat = TOTAL_BUS_FRAMES - 1;
 
@@ -159,8 +133,6 @@
                 targetBusAlpha = Math.max(0, 1.0 - Math.pow(solutionsPct, 1.5) * 1.0);
             }
         } else {
-            // Mobile / Portrait (<= 1024px): Pixel-lock the 3D bus center to .hero-bus-stage
-            // in the live viewport so fast touch scrolling never lags onto 01/02/03 cards.
             if (heroBusStageEl) {
                 const sr = heroBusStageEl.getBoundingClientRect();
                 heroStageHeight = sr.height || heroStageHeight;
@@ -176,14 +148,12 @@
             targetBusAlpha = navFade;
         }
 
-        // Smooth lerps
         currentBusFrameFloat += (targetBusFrameFloat - currentBusFrameFloat) * 0.22;
         currentBusZoom += (targetBusZoom - currentBusZoom) * 0.18;
         currentBusAlpha += (targetBusAlpha - currentBusAlpha) * 0.18;
 
         const currentFrameIndex = Math.min(TOTAL_BUS_FRAMES - 1, Math.max(0, Math.round(currentBusFrameFloat)));
 
-        // Sync Hero telemetry scroll cue with live 3D vehicle pitch angle (00° -> 90°)
         if (heroBusAngleEl || heroScrollCueEl) {
             const deg = Math.min(90, Math.max(0, Math.round((currentBusFrameFloat / (TOTAL_BUS_FRAMES - 1)) * 90)));
             if (heroBusAngleEl && deg !== lastReportedDeg) {
@@ -200,27 +170,22 @@
             }
         }
 
-        // Determine bus position on screen
         let busCenterX = width * 0.50;
         let busCenterY = height * 0.50;
 
         if (isDesktop) {
-            // Desktop: In hero, stays on the side (right side of screen)
             const sideX = width * 0.73;
             const sideY = height * 0.50;
-            // As user scrolls down, glides smoothly to the middle window between timeline and card
             const middleX = width * 0.47;
             const middleY = height * 0.50;
 
             busCenterX = sideX * (1 - rotationPct) + middleX * rotationPct;
             busCenterY = sideY * (1 - rotationPct) + middleY * rotationPct;
         } else {
-            // Mobile / Portrait: Keep bus anchored 1:1 inside .hero-bus-stage
             busCenterX = width * 0.50;
             busCenterY = liveStageScreenCenterY;
         }
 
-        // Subtle mouse parallax for 3D depth (desktop only)
         if (isDesktop) {
             const parallaxX = (mouse.x - width / 2) * 0.015;
             const parallaxY = (mouse.y - height / 2) * 0.015;
@@ -228,14 +193,12 @@
             busCenterY += parallaxY;
         }
 
-        // Size of the bus: scaled by zoom factor
         const baseBusSize = isDesktop
             ? Math.min(width * 0.56, height * 0.78, 860)
             : Math.min(width * 0.76, Math.max(185, heroStageHeight * 1.12), height * 0.34, 330);
 
         const busSize = baseBusSize * currentBusZoom;
 
-        // Guard mobile/portrait against any residual canvas overlap onto the 01/02/03 cards
         let renderAlpha = currentBusAlpha;
         if (!isDesktop && scrollyCardsViewportEl && renderAlpha > 0) {
             const cardsTop = scrollyCardsViewportEl.getBoundingClientRect().top;
@@ -246,11 +209,9 @@
             }
         }
 
-        // Draw Ground Contact Glow
         ctx.save();
         ctx.globalAlpha = renderAlpha;
 
-        // Ambient radial storm-mist glow under vehicle
         const glowRadius = busSize * 0.46;
         const glowGrad = ctx.createRadialGradient(
             busCenterX, busCenterY + (busSize * 0.16), Math.max(2, 10 * currentBusZoom),
@@ -264,7 +225,6 @@
         ctx.arc(busCenterX, busCenterY + (busSize * 0.16), glowRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Draw the 3D bus image frame (with fallback to frame 0 while loading)
         if (renderAlpha > 0.005) {
             let imgToDraw = busFrames[currentFrameIndex];
             if (!imgToDraw || !imgToDraw.complete || imgToDraw.naturalWidth === 0) {
@@ -287,8 +247,6 @@
     render();
 })();
 
-// 4. Pinned Scrollytelling Engine: "The Connected Transit Route"
-// When scrolling down, stage pins & transit line fills in real-time!
 (function setupScrollytelling() {
     const track = document.getElementById('solutions');
     const timeline = document.querySelector('.scrolly-route-timeline');
@@ -311,8 +269,8 @@
 
     function getRailMetrics() {
         const h = timeline ? timeline.clientHeight : 380;
-        const startY = 16; // Center of Stop 1 bullet
-        const endY = h - 16; // Center of Stop 3 bullet
+        const startY = 16;
+        const endY = h - 16;
         const length = endY - startY;
         return { startY, endY, length };
     }
@@ -402,12 +360,9 @@
     });
 })();
 
-// 4b. Velocity-Damped Silky Wheel Scroll + Architectural Section Reveals
-// Keeps users from accidentally flicking past 3D vehicle rotation & converging clouds
 (function setupModernScrollChoreography() {
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // 1. Velocity-Damped Wheel Inertia (Desktop >= 1024px)
     if (!prefersReduced) {
         let currentScroll = window.scrollY;
         let targetScroll = window.scrollY;
@@ -444,8 +399,8 @@
 
         window.addEventListener('wheel', (e) => {
             if (window.innerWidth <= 1024) return;
-            if (e.ctrlKey || e.metaKey) return; // Never block pinch-zoom
-            if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // Allow horizontal scroll
+            if (e.ctrlKey || e.metaKey) return;
+            if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
             const modal = document.getElementById('loginModal');
             if (modal && modal.classList.contains('is-open')) return;
             if (e.target && e.target.closest('textarea')) return;
@@ -457,7 +412,6 @@
                 targetScroll = window.scrollY;
             }
 
-            // Cap aggressive mouse-wheel flick impulses so users glide smoothly through 3D frames & clouds
             let deltaPx = e.deltaY;
             if (e.deltaMode === 1) deltaPx *= 32;
             else if (e.deltaMode === 2) deltaPx *= window.innerHeight;
@@ -476,7 +430,6 @@
                 targetScroll = window.scrollY;
                 lastProgrammaticY = window.scrollY;
             } else if (Math.abs(window.scrollY - lastProgrammaticY) > 28) {
-                // External scroll (scrollbar drag, Find, PageUp/Down): yield immediately
                 cancelAnimationFrame(rafId);
                 rafId = null;
                 document.documentElement.style.setProperty('--bt-scroll-skew', '0deg');
@@ -487,7 +440,6 @@
         }, { passive: true });
     }
 
-    // 2. Architectural .is-inview Reveals & Tabular Metric Roll-Up
     const revealTargets = Array.from(document.querySelectorAll('.case-study-section, .clients-section, .driver-download-band, .avail-section'));
     let countersRan = false;
 
@@ -540,7 +492,6 @@
 
     revealTargets.forEach((el) => observer.observe(el));
 
-    // Guarantee reveal if user drags scrollbar rapidly past or loads mid-page
     function sweepVisibleTargets() {
         const triggerY = window.innerHeight * 0.88;
         revealTargets.forEach((el) => {
@@ -553,7 +504,6 @@
     window.addEventListener('scroll', sweepVisibleTargets, { passive: true });
     sweepVisibleTargets();
 
-    // 3. Smooth Anchor Navigation & Driver APK Scroll Progress Choreography
     document.querySelectorAll('a[data-smooth-anchor]').forEach((anchor) => {
         anchor.addEventListener('click', (evt) => {
             const href = anchor.getAttribute('href') || '';
@@ -609,20 +559,16 @@
         const ruleProgress = Math.max(0, Math.min(1, (vh * 0.92 - rect.top) / Math.max(1, vh * 0.45)));
         const progress = Math.max(0, Math.min(1, (stickyTop - rect.top) / travel));
 
-        // Scroll-driven 3D device tilt: starts tilted cleanly in 3D space -> levels straight-on
         const tiltBaseX = isDesktop ? (1 - progress) * 14 - progress * 2 : (1 - progress) * 7;
         const tiltBaseY = isDesktop ? (1 - progress) * -20 + progress * 3 : (1 - progress) * -9;
         const phoneScale = isDesktop ? 0.92 + progress * 0.08 : 0.95 + progress * 0.05;
         const shadowShift = (tiltBaseY / 20) * -10;
 
-        // QR scanbeam oscillation during Phase 02
         const scanNorm = Math.max(0, Math.min(1, (progress - 0.34) / 0.34));
         const scanY = 14 + ((Math.sin(scanNorm * Math.PI * 2 - Math.PI / 2) + 1) * 0.5) * 72;
 
-        // Install meter during Phase 01
         const installPct = Math.round(28 + Math.min(1, progress / 0.34) * 72);
 
-        // Subtle corridor map pan during Phase 03
         const mapNorm = Math.max(0, Math.min(1, (progress - 0.68) / 0.32));
         const mapPanX = (0.5 - mapNorm) * 10;
 
@@ -700,11 +646,6 @@
     }
 })();
 
-// 5. Flagship Case Study & Modern Transit Operators: Top-Down Converging Clouds
-// Adaptive GPU-tiered WebGL cloud curtain (optimized for mobile, tablets, and low-end PCs):
-// - Automatic low / medium / high tiering (scaled framebuffer, octaves, single/dual layers, FPS cap)
-// - Shader bounding-box early-out before FBM + zero inner-loop pow()
-// - Demand-driven RAF loop (0% GPU/CPU when out of view or background tab) + adaptive downscaling
 (function setupCaseStudyClouds() {
     function init() {
         const container = document.getElementById('caseStudyClouds');
@@ -753,7 +694,6 @@
             return;
         }
 
-        // Detect software WebGL renderers or legacy low-end integrated GPUs
         let isSoftwareOrLegacyGpu = false;
         try {
             const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -763,7 +703,6 @@
             }
         } catch (err) {}
 
-        // Choose GPU shader & framebuffer tier
         const tier = (isSoftwareOrLegacyGpu || saveData || width <= 640 || cores <= 4 || mem <= 4 || (isTouch && width <= 1024))
             ? 'low'
             : (width <= 1024 || isTouch || cores <= 6 || mem <= 8)
@@ -830,11 +769,10 @@
         const scene = new THREE.Scene();
         const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-        // Responsive cloud thickness & density (lighter airy wisps on mobile, rich volumetric on desktop)
         const state = {
             closing: 0.0,
             targetClosing: 0.0,
-            speed: 0.0, // Inward Billow Speed = 0
+            speed: 0.0,
             turbulence: 0.70,
             density: 0.90,
             fluffiness: 0.75,
@@ -843,10 +781,10 @@
             maxClosing: 0.88,
             maxContainerAlpha: 1.0,
             colors: {
-                litColor: [0.96, 0.98, 1.00],    // Cool overcast peak highlight
-                midColor: [0.80, 0.85, 0.91],    // Overcast steel-mist midtones
-                shadowColor: [0.53, 0.60, 0.69], // Storm fog depth shadows (#889AB0)
-                rimColor: [0.98, 0.99, 1.00]     // Crisp daylight cloud rim
+                litColor: [0.96, 0.98, 1.00],
+                midColor: [0.80, 0.85, 0.91],
+                shadowColor: [0.53, 0.60, 0.69],
+                rimColor: [0.98, 0.99, 1.00]
             }
         };
 
@@ -1150,7 +1088,6 @@
         }
         window.addEventListener('resize', onResize, { passive: true });
 
-        // Scroll Convergence: Smoothly closes in from Miracles UV Express through to Modern Transit Operators
         function updateScrollConvergence() {
             if (!caseSection) return;
 
@@ -1158,12 +1095,10 @@
             const caseRect = caseSection.getBoundingClientRect();
             const clientsRect = clientsSection ? clientsSection.getBoundingClientRect() : null;
 
-            // Active zone: from case study entry through clients into the top of maps-zoom
             const inZone = caseRect.top <= vh + 100 && (clientsRect ? clientsRect.bottom >= -vh * 0.22 : caseRect.bottom >= -100);
             isVisible = inZone;
 
             if (inZone) {
-                // Smooth slow convergence spanning across Miracles UV Express AND Trusted Transit Operators
                 const startY = caseSection.offsetTop - vh * 0.85;
                 const endY = clientsSection
                     ? clientsSection.offsetTop + (clientsSection.offsetHeight * 0.5)
@@ -1171,11 +1106,9 @@
                 const scrollSpan = Math.max(1, endY - startY);
 
                 const progress = Math.max(0, Math.min(1, (window.scrollY - startY) / scrollSpan));
-                // Gentle smooth ease
                 const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
                 state.targetClosing = eased * state.maxClosing;
 
-                // Subtle container fade parting cleanly into the zoom-out maps stage
                 if (container) {
                     let rawAlpha = 1;
                     const exitTrigger = width <= 1024 ? vh * 0.35 : vh * 0.55;
@@ -1211,7 +1144,7 @@
 
         function animate(now) {
             rafId = null;
-            if (contextLost || !isVisible || document.hidden) return; // True 0% CPU & GPU when out of view!
+            if (contextLost || !isVisible || document.hidden) return;
 
             const isConverging = Math.abs(state.targetClosing - state.closing) > 0.0015;
             if (prefersReduced && !isConverging && !needsOneStaticFrame) {
@@ -1231,7 +1164,6 @@
                 }
                 uniforms.uFlowTime.value += dt * state.speed;
 
-                // Frame-rate independent smooth convergence lerp
                 const lerpFactor = prefersReduced ? 1.0 : Math.min(1.0, 1.0 - Math.pow(0.90, dt * 60));
                 state.closing += (state.targetClosing - state.closing) * lerpFactor;
                 uniforms.uClosing.value = state.closing;
@@ -1243,7 +1175,6 @@
                 lastRenderMs = now;
                 needsOneStaticFrame = false;
 
-                // Dynamic adaptive resolution safety net for slow/low-end GPUs
                 if (isConverging && (renderDurationMs > 24 || (elapsedSinceRender > 46 && elapsedSinceRender < 500))) {
                     slowFrameStreak++;
                     if (slowFrameStreak >= 10 && currentRenderScale > perf.minScale) {
@@ -1272,7 +1203,6 @@
     }
 })();
 
-// 6. Preloader Dismiss Logic
 window.dismissPreloader = function() {
     const preloader = document.getElementById('btPreloader');
     if (preloader) {
@@ -1296,14 +1226,12 @@ window.dismissPreloader = function() {
         }
     }, 60);
 
-    // Fast fallback
     setTimeout(() => {
         clearInterval(interval);
         dismissPreloader();
     }, 1200);
 })();
 
-// 7. Download button handler for coming-soon native apps
 document.querySelectorAll('[data-download]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1311,7 +1239,6 @@ document.querySelectorAll('[data-download]').forEach((btn) => {
     });
 });
 
-// 9. Operations Login Modal & Firebase Auth Integration
 const firebaseConfig = {
     apiKey: "AIzaSyCydvGjdz6CajAzzuwAbCK6zh6n5OgSGE0",
     authDomain: "bustracker-ade78.firebaseapp.com",
@@ -1399,7 +1326,6 @@ if (modalLoginForm) {
     });
 }
 
-// 10. Client Availing & Live Carrier Logo Preview
 (function setupClientAvailing() {
     const form = document.getElementById('availForm');
     if (!form) return;
@@ -1413,6 +1339,8 @@ if (modalLoginForm) {
     const hoursStatusBadge = document.getElementById('availHoursStatus');
     const fleetInput = document.getElementById('availFleetCount');
     const contactInput = document.getElementById('availContact');
+    const phoneInput = document.getElementById('availPhone');
+    const submitBtn = document.getElementById('availSubmitBtn');
     const minusBtn = document.getElementById('availFleetMinus');
     const plusBtn = document.getElementById('availFleetPlus');
     const logoInput = document.getElementById('availLogoInput');
@@ -1424,6 +1352,7 @@ if (modalLoginForm) {
     const previewRoute = document.getElementById('availPreviewRoute');
     const previewFleet = document.getElementById('availPreviewFleet');
     const previewHours = document.getElementById('availPreviewHours');
+    const previewPhone = document.getElementById('availPreviewPhone');
     const logoImg = document.getElementById('availLogoImg');
     const logoPlaceholder = document.getElementById('availLogoPlaceholder');
     const clearLogoBtn = document.getElementById('availClearLogo');
@@ -1473,12 +1402,17 @@ if (modalLoginForm) {
         const units = clampFleet(fleetInput?.value || '4');
         const workStart = workStartInput?.value || '05:00';
         const workEnd = workEndInput?.value || '21:00';
+        const phone = (phoneInput?.value || '').trim();
         const isLiveNow = checkWithinWorkingHours(workStart, workEnd);
 
         if (previewName) previewName.textContent = name || 'Your Transit Line';
         if (previewRoute) previewRoute.textContent = route || 'From ⇄ To';
         if (previewFleet) previewFleet.textContent = `${units} ${units === 1 ? 'Active Unit' : 'Active Units'}`;
         if (previewHours) previewHours.textContent = `${workStart} – ${workEnd} (${isLiveNow ? 'Live' : 'Cut Off'})`;
+        if (previewPhone) {
+            previewPhone.textContent = phone;
+            previewPhone.hidden = !phone;
+        }
 
         if (hoursStatusBadge) {
             hoursStatusBadge.textContent = isLiveNow ? 'Live Active' : 'Cut Off · Off-Hours';
@@ -1491,6 +1425,7 @@ if (modalLoginForm) {
         if (messageEl) {
             messageEl.textContent = '';
             messageEl.style.color = '';
+            messageEl.classList.remove('is-confirmed', 'is-error');
         }
     }
 
@@ -1553,7 +1488,7 @@ if (modalLoginForm) {
         reader.readAsDataURL(file);
     }
 
-    [companyInput, routeFromInput, routeToInput, contactInput].forEach((input) => {
+    [companyInput, routeFromInput, routeToInput, contactInput, phoneInput].forEach((input) => {
         if (!input) return;
         input.addEventListener('input', () => {
             clearMessage();
@@ -1655,8 +1590,9 @@ if (modalLoginForm) {
         });
     }
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearMessage();
         const company = (companyInput?.value || '').trim();
         const routeFrom = (routeFromInput?.value || '').trim();
         const routeTo = (routeToInput?.value || '').trim();
@@ -1664,12 +1600,14 @@ if (modalLoginForm) {
         const workStart = workStartInput?.value || '05:00';
         const workEnd = workEndInput?.value || '21:00';
         const contact = (contactInput?.value || '').trim();
+        const phone = (phoneInput?.value || '').trim();
+        const phoneDigits = phone.replace(/\D/g, '');
         const fleetCount = clampFleet(fleetInput?.value || '4');
 
         if (!company) {
             if (messageEl) {
                 messageEl.textContent = 'Enter your transit company or cooperative name.';
-                messageEl.style.color = 'var(--route-red)';
+                messageEl.classList.add('is-error');
             }
             companyInput?.focus();
             return;
@@ -1677,7 +1615,7 @@ if (modalLoginForm) {
         if (!routeFrom) {
             if (messageEl) {
                 messageEl.textContent = 'Specify the origin terminal (From) for your operating route.';
-                messageEl.style.color = 'var(--route-red)';
+                messageEl.classList.add('is-error');
             }
             routeFromInput?.focus();
             return;
@@ -1685,7 +1623,7 @@ if (modalLoginForm) {
         if (!routeTo) {
             if (messageEl) {
                 messageEl.textContent = 'Specify the destination terminal (To) for your operating route.';
-                messageEl.style.color = 'var(--route-red)';
+                messageEl.classList.add('is-error');
             }
             routeToInput?.focus();
             return;
@@ -1693,10 +1631,24 @@ if (modalLoginForm) {
         if (!contact || !contact.includes('@')) {
             if (messageEl) {
                 messageEl.textContent = 'Provide a valid operator email so our team can coordinate.';
-                messageEl.style.color = 'var(--route-red)';
+                messageEl.classList.add('is-error');
             }
             contactInput?.focus();
             return;
+        }
+        if (!phone || phoneDigits.length < 7) {
+            if (messageEl) {
+                messageEl.textContent = 'Provide a valid contact phone number (at least 7 digits).';
+                messageEl.classList.add('is-error');
+            }
+            phoneInput?.focus();
+            return;
+        }
+
+        const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>Sending Request&hellip;</span>';
         }
 
         const reqId = `req_${Date.now()}`;
@@ -1710,6 +1662,7 @@ if (modalLoginForm) {
             workEnd,
             fleetCount,
             contact,
+            phone,
             logoName: uploadedLogoName || null,
             hasLogo: Boolean(uploadedLogoDataUrl),
             status: 'pending',
@@ -1733,16 +1686,28 @@ if (modalLoginForm) {
             } catch (err2) {}
         }
 
-        // Sync onboarding request to Firebase RTDB /clientRequests so Owner can Accept or Decline in Dashboard
-        fetch(`https://bustracker-ade78-default-rtdb.asia-southeast1.firebasedatabase.app/clientRequests/${encodeURIComponent(reqId)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(fullRecord),
-        }).catch(() => {});
+        try {
+            await fetch(`https://bustracker-ade78-default-rtdb.asia-southeast1.firebasedatabase.app/clientRequests/${encodeURIComponent(reqId)}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(fullRecord),
+            });
+        } catch (err) {}
+
+        if (window.btEmailBridge && typeof window.btEmailBridge.send === 'function') {
+            await window.btEmailBridge.send('submitted', record);
+        }
 
         if (messageEl) {
-            messageEl.textContent = `Request sent for ${company} (${fleetCount} ${fleetCount === 1 ? 'bus' : 'buses'} · ${routeFrom} → ${routeTo} · Hours ${workStart}–${workEnd}) — pending approval in Dashboard.`;
-            messageEl.style.color = 'var(--dusk-deep)';
+            messageEl.textContent = `Confirmation receipt emailed to ${contact}. We'll get back to you shortly.`;
+            messageEl.classList.remove('is-error');
+            messageEl.classList.add('is-confirmed');
+            messageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origBtnHtml;
         }
 
         if (window.btAvailMap) {
@@ -1750,17 +1715,11 @@ if (modalLoginForm) {
             if (window.btAvailMap.setWorkingHours) window.btAvailMap.setWorkingHours(workStart, workEnd);
             window.btAvailMap.applyRouteNow(route);
         }
-
-        if (window.innerWidth < 1024) {
-            const availSec = document.getElementById('avail-tracker');
-            if (availSec) availSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
     });
 
     syncPreview();
 })();
 
-// 11. Live OpenFreeMap + MapLibre GL Stage Behind Avail BusTracker (Zero Miracles Data)
 (function setupAvailLiveMap() {
     const mapContainer = document.getElementById('availMapStage');
     const mapFeather = document.getElementById('availMapFeather');
@@ -2244,7 +2203,6 @@ if (modalLoginForm) {
         }
 
         const headers = { Accept: 'application/json' };
-        // Prefer local country lookup first for fast Philippine town disambiguation, then global
         const attempts = [
             `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&accept-language=en&q=${encodeURIComponent(clean)}`,
             `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=en&q=${encodeURIComponent(clean)}`,
@@ -2281,7 +2239,6 @@ if (modalLoginForm) {
             }
         } catch (err) {}
 
-        // Smooth curved fallback corridor if road API unavailable
         const fallback = [];
         const steps = 32;
         const midLng = (origCoords[0] + destCoords[0]) * 0.5;
@@ -2339,7 +2296,6 @@ if (modalLoginForm) {
             destHit = await geocodePlace(endpoints[1]);
         }
 
-        // Wait briefly if MapLibre style still initializing
         if (!map || !mapLoaded) {
             setTimeout(() => routeCorridorOnMap(activeRouteQuery), 350);
             return;
@@ -2364,7 +2320,6 @@ if (modalLoginForm) {
                 endpointMarkers.push(new maplibregl.Marker({ element: pin, anchor: 'left' }).setLngLat(stop.coords).addTo(map));
             });
         } else {
-            // Single terminal / town loop (~3km orbital corridor)
             const [cx, cy] = origHit.coords;
             const rLng = 0.022;
             const rLat = 0.018;
@@ -2475,8 +2430,6 @@ if (modalLoginForm) {
         const fadeOutEl = isDesktop ? clientsSection : (driverApkBand || clientsSection);
         const fadeBottom = fadeOutEl ? fadeOutEl.getBoundingClientRect().bottom : enterRect.top;
 
-        // On mobile/portrait, wait until user has finished scrolling through sticky #driver-apk
-        // (once the 220vh/230vh band unpins and its bottom starts rising past 94% vh).
         const apkFinishedMobile = !isDesktop && apkRect ? apkRect.bottom <= vh * 0.94 : true;
         const isVisible = isDesktop ? (enterRect.top <= vh + 180) : (apkFinishedMobile && enterRect.top <= vh * 0.94);
         if (!isVisible) {
@@ -2501,7 +2454,6 @@ if (modalLoginForm) {
         mapContainer.classList.remove('is-active');
         if (locateBtn) locateBtn.classList.toggle('is-visible', alpha >= 0.45);
 
-        // Smooth scroll-driven zoom-out around the user's blue pin until custom route is mapped
         if (map && mapLoaded && !hasActiveRoute && !isFlyingToUser) {
             const pose = getScrollCameraPose();
             const targetCenter = userCoords || FALLBACK_CENTER;

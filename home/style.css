@@ -1,11 +1,4 @@
-/* ==========================================================================
-   BUSTRACKER — SWISS TRANSIT EDITORIAL
-   Signature Palette: Expressway Cobalt (#EEF2F6 · #0F1F38 · #2355B2 · #C78E18)
-   Architectural Hairlines · Zero Generic Boxes · Asymmetric Editorial Grid
-   ========================================================================== */
-
 :root {
-    /* BusTracker Own Brand Palette — Expressway Cobalt */
     --dusk-blue: #889AB0;
     --dusk-tint: #E2E8F0;
     --dusk-soft: rgba(35, 85, 178, 0.25);
@@ -18,27 +11,22 @@
     --page-bg: #EEF2F6;
     --paper-hi: #FFFFFF;
 
-    /* Transit Accents */
-    --signal: #C78E18;        /* Highway Reflector Gold */
+    --signal: #C78E18;
     --route-green: #1f9d6b;
     --route-red: #d93a35;
 
-    /* Architectural Hairlines */
     --line: rgba(15, 31, 56, 0.14);
     --line-strong: rgba(15, 31, 56, 0.24);
     --line-dusk: rgba(35, 85, 178, 0.45);
     --divider-grey: #B5C0CD;
 
-    /* Typography */
     --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: "Space Grotesk", "Plus Jakarta Sans", monospace;
 
-    /* Sharp Architectural Radius */
     --radius-sharp: 4px;
     --radius-md: 8px;
 }
 
-/* Base Reset */
 *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
@@ -61,9 +49,6 @@ body {
     line-height: 1.55;
 }
 
-/* ==========================================================================
-   DYNAMIC ANIMATED TRANSIT BACKGROUND CANVAS (Scroll-Driven 3D Bus)
-   ========================================================================== */
 .transit-bg-canvas {
     position: fixed;
     inset: 0;
@@ -85,7 +70,6 @@ body {
     filter: blur(35px);
 }
 
-/* Luminous Top Scroll Line */
 .scroll-progress-line {
     position: fixed;
     top: 0;
@@ -97,7 +81,6 @@ body {
     transition: width 0.08s ease-out;
 }
 
-/* Minimalist Radar Preloader */
 .bt-preloader {
     position: fixed;
     inset: 0;
@@ -177,9 +160,6 @@ body {
     font-weight: 700;
 }
 
-/* ==========================================================================
-   EDGE-TO-EDGE HAIRLINE NAVIGATION BAR (No Floating Pill)
-   ========================================================================== */
 .nav-wrap {
     position: fixed;
     top: 0;
@@ -266,9 +246,6 @@ body {
     color: #ffffff;
 }
 
-/* ==========================================================================
-   HERO SECTION (Asymmetric Swiss Editorial)
-   ========================================================================== */
 .hero-section {
     position: relative;
     max-width: 1360px;
@@ -282,7 +259,6 @@ body {
     z-index: 1;
 }
 
-/* Architectural Telemetry Scroll Cue (Non-Generic) */
 .hero-scroll-cue {
     position: absolute;
     bottom: 2.25rem;
@@ -454,10 +430,6 @@ body {
     transform: translateY(-1px);
 }
 
-/* ==========================================================================
-   PINNED SCROLLYTELLING JOURNEY: "THE CONNECTED TRANSIT ROUTE"
-   Mathematically locked timeline + Zero-box editorial captions
-   ========================================================================== */
 .scrollytelling-track {
     position: relative;
     height: 300vh;
@@ -481,7 +453,6 @@ body {
     pointer-events: none;
 }
 
-/* Left: Vertical Transit Route Rail (Mathematically Locked) */
 .scrolly-route-timeline {
     position: relative;
     width: 240px;
@@ -616,7 +587,6 @@ body {
     color: var(--ink);
 }
 
-/* Right: Unboxed Architectural Editorial Captions (Zero Boxed Widgets) */
 .scrolly-cards-viewport {
     position: relative;
     width: min(380px, 34vw);
@@ -773,10 +743,6 @@ body {
     letter-spacing: 0.04em;
 }
 
-/* ==========================================================================
-   TOP-DOWN CONVERGING VOLUMETRIC CLOUDS (CloudCurtain GL)
-   Edge-to-Edge True Transparent WebGL Canvas
-   ========================================================================== */
 .clouds-fixed-layer {
     position: fixed;
     inset: 0;
@@ -806,9 +772,6 @@ body {
         radial-gradient(ellipse 52% 68% at 96% 52%, rgba(255, 255, 255, 0.72) 0%, rgba(210, 222, 236, 0.35) 52%, transparent 78%);
 }
 
-/* ==========================================================================
-   FLAGSHIP CORRIDOR (Sticky Atmospheric Stage over Converging Clouds)
-   ========================================================================== */
 .case-study-section {
     position: relative;
     max-width: 1360px;
@@ -866,7 +829,6 @@ body {
     font-weight: 600;
 }
 
-/* Masked Editorial Reveal & Hairline Drawing (.is-inview) */
 .case-study-section .section-tag,
 .case-study-section .case-title,
 .case-study-section .case-route-subtitle,
@@ -903,7 +865,6 @@ body {
 
 .clients-section.is-inview .client-note { transition-delay: 0.24s; }
 
-/* Tabular Hairline-Separated Metrics (Zero Boxed Cards) */
 .stats-row {
     position: relative;
     display: grid;
@@ -966,9 +927,6 @@ body {
     margin-top: 0.4rem;
 }
 
-/* ==========================================================================
-   FOUNDING CLIENT (Sticky Asymmetric Emblem Showcase over Clouds)
-   ========================================================================== */
 .clients-section {
     max-width: 1360px;
     min-height: 125vh;
@@ -1065,12 +1023,6 @@ body {
     line-height: 1.6;
 }
 
-/* ==========================================================================
-   NATIVE CSS SCROLL-DRIVEN CHOREOGRAPHY (Compositor Thread)
-   - Horizontal rule traces sweep in smoothly on scroll entry
-   - Curtain clip-path reveals settle typography cleanly before full entry
-   - Opposing parallax separates columns and depth planes on scroll
-   ========================================================================== */
 @media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
     .hero-headline,
     .case-study-headline,
@@ -1152,9 +1104,6 @@ body {
     }
 }
 
-/* ==========================================================================
-   DRIVER COMPANION APK SHOWCASE (3D Interactive Phone Stage & Horizontal Track)
-   ========================================================================== */
 .driver-download-band {
     max-width: 1360px;
     min-height: 200vh;
@@ -1251,7 +1200,6 @@ body {
     margin-bottom: 1.45rem;
 }
 
-/* Horizontal 3-Phase Progress Track (Replaces repeated vertical rail) */
 .driver-horiz-track {
     width: 100%;
     max-width: 30rem;
@@ -1389,7 +1337,6 @@ body {
     color: var(--line-strong);
 }
 
-/* Right Column: 3D Tilting Wireframe Android Device Stage */
 .driver-phone-stage {
     display: flex;
     justify-content: center;
@@ -1509,7 +1456,6 @@ body {
     pointer-events: auto;
 }
 
-/* Pane 01: Install APK */
 .pane-install-badge {
     display: flex;
     align-items: center;
@@ -1604,7 +1550,6 @@ body {
     color: var(--route-green) !important;
 }
 
-/* Pane 02: QR Reticle & Scan Line */
 .pane-qr-reticle {
     position: relative;
     width: 128px;
@@ -1678,7 +1623,6 @@ body {
     color: var(--ink-soft);
 }
 
-/* Pane 03: Start Duty 5s GPS Live Corridor Map & Sonar Pulse */
 .pane-radar-box {
     position: relative;
     height: 126px;
@@ -1833,9 +1777,6 @@ body {
     transition: transform 0.14s ease-out;
 }
 
-/* ==========================================================================
-   FULL-VIEWPORT OPENFREEMAP STAGE (Behind Avail BusTracker — Zero Box)
-   ========================================================================== */
 .avail-map-stage {
     position: fixed;
     inset: 0;
@@ -1871,7 +1812,6 @@ body {
         linear-gradient(90deg, rgba(238, 242, 246, 0.92) 0%, rgba(238, 242, 246, 0.78) 24%, rgba(238, 242, 246, 0.25) 38%, transparent 50%);
 }
 
-/* Blue "You are here" Marker & Route/Emblem Map Pins */
 .bt-here-marker {
     position: absolute;
     top: 0;
@@ -2005,9 +1945,6 @@ body {
     transform-origin: 4px 19px;
 }
 
-/* ==========================================================================
-   CLIENT AVAILING SECTION (Open Left Editorial Rail + Full-Bleed Map)
-   ========================================================================== */
 .avail-section {
     max-width: 1360px;
     min-height: 92vh;
@@ -2050,7 +1987,6 @@ body {
     text-shadow: 0 1px 14px rgba(238, 242, 246, 0.9);
 }
 
-/* Unboxed Live Architectural Carrier Spec Strip */
 .avail-preview-stage {
     display: grid;
     grid-template-columns: 84px 1fr;
@@ -2163,7 +2099,6 @@ body {
     text-underline-offset: 3px;
 }
 
-/* Architectural Underline Form inside Open Rail */
 .avail-form-col {
     text-align: left;
 }
@@ -2227,6 +2162,17 @@ body {
     gap: 1.35rem;
 }
 
+.avail-field-row--contact {
+    grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 640px) {
+    .avail-field-row,
+    .avail-field-row--contact {
+        grid-template-columns: 1fr;
+    }
+}
+
 .avail-field {
     display: flex;
     flex-direction: column;
@@ -2255,6 +2201,7 @@ body {
 
 .avail-field input[type="text"],
 .avail-field input[type="email"],
+.avail-field input[type="tel"],
 .avail-field input[type="time"] {
     width: 100%;
     padding: 0.55rem 0;
@@ -2276,6 +2223,7 @@ body {
 
 .avail-field input[type="text"]:focus,
 .avail-field input[type="email"]:focus,
+.avail-field input[type="tel"]:focus,
 .avail-field input[type="time"]:focus {
     outline: none;
     border-bottom-color: var(--ink);
@@ -2346,7 +2294,8 @@ body {
     color: #b45309;
 }
 
-.avail-spec-hours {
+.avail-spec-hours,
+.avail-spec-phone {
     font-family: var(--font-mono);
     font-size: 0.74rem;
     font-weight: 600;
@@ -2355,7 +2304,10 @@ body {
     border-left: 1px solid var(--line-strong);
 }
 
-/* Numeric Bus Fleet Stepper */
+.avail-spec-phone[hidden] {
+    display: none !important;
+}
+
 .avail-stepper {
     display: flex;
     align-items: center;
@@ -2411,7 +2363,6 @@ body {
     outline: none;
 }
 
-/* Architectural Logo File Upload Row */
 .avail-upload-row {
     display: flex;
     align-items: center;
@@ -2474,9 +2425,48 @@ label.avail-upload-trigger:hover {
 }
 
 .avail-message {
-    font-size: 0.84rem;
+    font-size: 0.88rem;
     min-height: 1.2rem;
     font-weight: 600;
+    line-height: 1.5;
+    width: 100%;
+    margin: 0;
+}
+
+.avail-message.is-confirmed {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.15rem 0 0.15rem 0.78rem;
+    background: transparent;
+    border: none;
+    border-left: 2px solid var(--dusk-deep);
+    border-radius: 0;
+    color: var(--ink);
+    font-size: 0.94rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    animation: avail-notice-fade 0.25s ease-out;
+}
+
+.avail-message.is-confirmed::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #148056;
+    flex: none;
+    transform: translateY(-1px);
+}
+
+.avail-message.is-error {
+    color: var(--route-red);
+}
+
+@keyframes avail-notice-fade {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2505,9 +2495,6 @@ label.avail-upload-trigger:hover {
     }
 }
 
-/* ==========================================================================
-   EDGE-TO-EDGE HAIRLINE FOOTER
-   ========================================================================== */
 .site-footer {
     border-top: 1px solid var(--divider-grey);
     padding: 2rem 2.5rem;
@@ -2544,9 +2531,6 @@ label.avail-upload-trigger:hover {
     color: var(--dusk-deep);
 }
 
-/* ==========================================================================
-   LOGIN MODAL (Clean Original Dusk Theme)
-   ========================================================================== */
 .login-modal {
     position: fixed;
     inset: 0;
@@ -2680,9 +2664,6 @@ label.avail-upload-trigger:hover {
     color: var(--route-red);
 }
 
-/* ==========================================================================
-   RESPONSIVENESS
-   ========================================================================== */
 @media (max-width: 1024px) {
     .top-nav {
         padding: 0 1.5rem;

@@ -101,6 +101,7 @@
         "workEnd": { ".validate": "newData.isString() && newData.val().length <= 10" },
         "fleetCount": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 500" },
         "contact": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 120" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 40" },
         "logoName": { ".validate": "newData.isString() && newData.val().length <= 140" },
         "hasLogo": { ".validate": "newData.isBoolean()" },
         "status": { ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'accepted' || newData.val() === 'declined')" },
@@ -168,6 +169,70 @@
       "$logId": {
         ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'owner' || (!data.exists() && newData.exists() && (root.child('roles').child(auth.uid).val() === 'accounting' || root.child('roles').child(auth.uid).val() === 'sysadmin')))",
         ".validate": "newData.hasChildren(['id', 'timestamp', 'actor', 'role', 'category', 'target', 'change']) && newData.child('timestamp').isNumber() && newData.child('actor').isString() && newData.child('actor').val().length <= 120 && newData.child('change').isString() && newData.child('change').val().length <= 500"
+      }
+    },
+    "settings": {
+      "emailScriptUrl": {
+        ".read": true,
+        ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'owner'",
+        ".validate": "newData.isString() && newData.val().length <= 300 && (newData.val() === '' || newData.val().beginsWith('https://script.google.com/macros/s/'))"
+      }
+    },
+    "miraclesTicketing": {
+      "buses": {
+        "$busId": {
+          ".read": true,
+          ".write": "$busId === 'bus_01' || $busId === 'bus_02' || $busId === 'bus_03' || $busId === 'bus_04' || $busId.beginsWith('miracles-uv-express__')",
+          "busNumber": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "plateNumber": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "nextTicketNo": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999999" },
+          "shiftId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+          "shiftStartedAt": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "shiftStatus": { ".validate": "newData.isString() && (newData.val() === 'active' || newData.val() === 'ended')" },
+          "todayTotal": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+          "todayPax": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "regularPax": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "discountPax": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "voidCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "updatedAt": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "tickets": {
+            "$ticketKey": {
+              ".validate": "newData.hasChildren(['ticketNo', 'serial', 'fareType', 'baseAmount', 'amount', 'timestamp', 'voided', 'shiftId'])",
+              "ticketNo": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999999" },
+              "serial": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+              "fareType": { ".validate": "newData.isString() && (newData.val() === 'regular' || newData.val() === 'discount')" },
+              "baseAmount": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
+              "amount": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
+              "timestamp": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "voided": { ".validate": "newData.isBoolean()" },
+              "voidedAt": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "shiftId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+              "$other": { ".validate": false }
+            }
+          },
+          "archivedShifts": {
+            "$shiftId": {
+              ".validate": "newData.hasChildren(['shiftId', 'busId', 'startedAt', 'endedAt', 'totalAmount', 'totalPax'])",
+              "shiftId": { ".validate": "newData.isString() && newData.val() === $shiftId && newData.val().length <= 60" },
+              "busId": { ".validate": "newData.isString() && newData.val() === $busId && newData.val().length <= 80" },
+              "busNumber": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "plateNumber": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "startedAt": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "endedAt": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "firstSerial": { ".validate": "newData.isString() && newData.val().length <= 20" },
+              "lastSerial": { ".validate": "newData.isString() && newData.val().length <= 20" },
+              "totalAmount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+              "totalPax": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+              "regularPax": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+              "regularAmount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+              "discountPax": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+              "discountAmount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+              "voidCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        }
       }
     }
   }

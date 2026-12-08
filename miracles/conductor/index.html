@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#EEF2F6">
+  <title>BusTracker&reg; | Miracles Conductor</title>
+  <meta name="description" content="Miracles UV Express conductor fare ticketing terminal along Calaca – Lipa City.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/miracles/conductor/style.css?v=1">
+</head>
+<body class="bt-editorial-conductor">
+  <div class="ambient-dusk-orbs" aria-hidden="true"></div>
+
+  <header class="nav-wrap" role="banner">
+    <nav class="top-nav" aria-label="Primary navigation">
+      <div class="nav-left">
+        <a class="nav-brand" href="/home" aria-label="BusTracker Home">
+          <span class="nav-brand-title">BusTracker<sup>&reg;</sup></span>
+        </a>
+        <span class="nav-route-sep" aria-hidden="true">/</span>
+        <span class="nav-section-tag">MIRACLES CONDUCTOR</span>
+      </div>
+
+      <div class="nav-right">
+        <a class="nav-link" href="/miracles/track">Live Map &nearr;</a>
+        <a class="nav-link nav-link-home" href="/home">Overview</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="conductor-stage" role="main">
+    <section class="editorial-block" aria-labelledby="busRosterHeading">
+      <div class="block-head">
+        <span class="block-eyebrow" id="busRosterHeading">MIRACLES FLEET UNIT</span>
+        <span class="block-meta" id="activeRouteLabel">Calaca &rlarr; Lipa City</span>
+      </div>
+
+      <div class="bus-roster-grid" id="busRosterGrid" role="radiogroup" aria-label="Select Miracles bus unit">
+      </div>
+    </section>
+
+    <section class="bir-strip" id="birStrip" aria-label="Next BIR ticket number">
+      <div class="bir-strip-left">
+        <span class="block-eyebrow" id="activeBusTag">BUS 1 &middot; NBD-4821</span>
+        <div class="bir-serial-row">
+          <span class="bir-prefix-label">NEXT BIR TICKET</span>
+          <strong class="bir-serial-value" id="nextBirSerial">#000001</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn-editorial-ghost" id="btnEditSerial" aria-label="Set starting BIR ticket number">
+        Set Serial
+      </button>
+    </section>
+
+    <div class="issue-notice" id="issueFeedback" role="status" aria-live="polite" hidden>
+      <span class="issue-notice-dot" aria-hidden="true"></span>
+      <span id="issueFeedbackText"></span>
+    </div>
+
+    <section class="editorial-block" aria-label="Fare ticketing keypad">
+      <div class="fare-mode-switch" role="radiogroup" aria-label="Passenger fare class">
+        <button type="button" class="fare-mode-btn is-active" id="btnFareRegular" role="radio" aria-checked="true" data-fare-mode="regular">
+          Regular
+        </button>
+        <button type="button" class="fare-mode-btn" id="btnFareDiscount" role="radio" aria-checked="false" data-fare-mode="discount">
+          20% Disc (SR / PWD / STU)
+        </button>
+      </div>
+
+      <div class="fare-grid" id="fareGrid" aria-label="Quick fare buttons">
+        <button type="button" class="fare-tile" data-base-fare="15">
+          <span class="fare-tile-amount">&#8369;15</span>
+          <span class="fare-tile-sub" hidden>Base &#8369;15 &middot; -20%</span>
+        </button>
+        <button type="button" class="fare-tile" data-base-fare="20">
+          <span class="fare-tile-amount">&#8369;20</span>
+          <span class="fare-tile-sub" hidden>Base &#8369;20 &middot; -20%</span>
+        </button>
+        <button type="button" class="fare-tile" data-base-fare="25">
+          <span class="fare-tile-amount">&#8369;25</span>
+          <span class="fare-tile-sub" hidden>Base &#8369;25 &middot; -20%</span>
+        </button>
+        <button type="button" class="fare-tile" data-base-fare="30">
+          <span class="fare-tile-amount">&#8369;30</span>
+          <span class="fare-tile-sub" hidden>Base &#8369;30 &middot; -20%</span>
+        </button>
+        <button type="button" class="fare-tile" data-base-fare="40">
+          <span class="fare-tile-amount">&#8369;40</span>
+          <span class="fare-tile-sub" hidden>Base &#8369;40 &middot; -20%</span>
+        </button>
+        <button type="button" class="fare-tile" data-base-fare="50">
+          <span class="fare-tile-amount">&#8369;50</span>
+          <span class="fare-tile-sub" hidden>Base &#8369;50 &middot; -20%</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="editorial-block logs-block" aria-labelledby="recentLogsHeading">
+      <div class="block-head">
+        <h2 class="block-eyebrow" id="recentLogsHeading">RECENT LOGS</h2>
+        <span class="block-meta" id="logsMeta">0 issued</span>
+      </div>
+
+      <div class="logs-ledger" id="logsList" role="list">
+        <div class="logs-empty">
+          No tickets issued yet &mdash; tap a fare above.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="today-pill-dock" role="region" aria-label="Today's ticket summary">
+    <div class="today-pill-surface" aria-live="polite">
+      <div class="today-pill-main">
+        <span class="today-pill-label">Today</span>
+        <strong class="today-pill-amount" id="todayTotalAmount">&#8369;0</strong>
+        <span class="today-pill-sep" aria-hidden="true">&middot;</span>
+        <span class="today-pill-pax" id="todayTotalPax">0 Pax</span>
+      </div>
+      <span class="today-pill-split" id="todaySplitMeta">Reg 0 &middot; Disc 0</span>
+    </div>
+  </div>
+
+  <div class="editorial-modal-backdrop" id="serialModal" role="dialog" aria-modal="true" aria-labelledby="serialModalTitle" hidden>
+    <div class="editorial-modal">
+      <div class="editorial-modal-head">
+        <div>
+          <span class="block-eyebrow">BIR BOOKLET SEQUENCE</span>
+          <h3 class="editorial-modal-title" id="serialModalTitle">Set Next Ticket Serial</h3>
+        </div>
+        <button type="button" class="editorial-modal-close" data-close-modal="serialModal" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="serialForm" class="editorial-modal-body" novalidate>
+        <p class="editorial-modal-note" id="serialModalBusNote">Applies to Bus 1 &mdash; NBD-4821 only.</p>
+        <label class="editorial-field-label" for="serialInput">Next 6-Digit BIR Serial Number</label>
+        <div class="serial-input-wrap">
+          <span class="serial-prefix" aria-hidden="true">#</span>
+          <input id="serialInput" class="editorial-input" type="number" inputmode="numeric" min="1" max="9999999" step="1" placeholder="000501" required>
+        </div>
+        <p class="editorial-field-error" id="serialError" hidden></p>
+
+        <div class="editorial-modal-actions">
+          <button type="button" class="btn-editorial-secondary" data-close-modal="serialModal">Cancel</button>
+          <button type="submit" class="btn-editorial-primary">Save Serial</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/miracles/conductor/app.js?v=1"></script>
+</body>
+</html>
